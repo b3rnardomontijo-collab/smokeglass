@@ -273,7 +273,18 @@ impl State {
         if wait > 0 {
             return Err(format!("Aguarde {wait} s antes de consultar o Spotify."));
         }
-        let response = req.send().await.map_err(|_| NETWORK_ERROR)?;
+        // Some gateways require an explicit length even for empty Spotify requests.
+        // All payloads here are buffered JSON or URL-encoded forms.
+        let (client, request) = req.build_split();
+        let mut request = request.map_err(|_| NETWORK_ERROR)?;
+        let size = match request.body() {
+            None => 0,
+            Some(body) => body.as_bytes().ok_or(NETWORK_ERROR)?.len(),
+        };
+        request
+            .headers_mut()
+            .insert(reqwest::header::CONTENT_LENGTH, size.into());
+        let response = client.execute(request).await.map_err(|_| NETWORK_ERROR)?;
         if !response.status().is_success() {
             let status = response.status().as_u16();
             let retry = response
@@ -658,6 +669,64 @@ pub async fn request(action: &str, value: &Value) -> Result<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn spotify_requests_declare_exact_lengths_on_the_wire() {
+        use tokio::io::{AsyncBufReadExt, BufReader};
+        let server = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}", server.local_addr().unwrap());
+        let http = Client::builder()
+            .no_proxy()
+            .timeout(Duration::from_secs(3))
+            .build()
+            .unwrap();
+        let mut app = State::default();
+        for req in [
+            http.get(format!("{url}/me/player/devices")),
+            http.get(format!("{url}/me/playlists")),
+            http.put(format!("{url}/me/player/pause")),
+            http.post(format!("{url}/me/player/next")),
+            http.put(format!("{url}/me/player"))
+                .json(&json!({"device_ids":["echo"],"play":false})),
+            http.put(format!("{url}/me/player/play"))
+                .json(&json!({"context_uri":"spotify:playlist:demo","offset":{"position":2}})),
+            http.post(format!("{url}/api/token"))
+                .form(&[("code", "música")]),
+        ] {
+            let built = req.try_clone().unwrap().build().unwrap();
+            let expected = built
+                .body()
+                .and_then(|body| body.as_bytes())
+                .unwrap_or_default();
+            let receive = async {
+                let (stream, _) = server.accept().await.unwrap();
+                let mut reader = BufReader::new(stream);
+                let mut lengths = Vec::new();
+                loop {
+                    let mut line = String::new();
+                    assert!(reader.read_line(&mut line).await.unwrap() > 0);
+                    if line == "\r\n" {
+                        break;
+                    }
+                    if let Some(value) = line.to_ascii_lowercase().strip_prefix("content-length:") {
+                        lengths.push(value.trim().parse::<usize>().unwrap());
+                    }
+                }
+                let status = if lengths == [expected.len()] {
+                    let mut body = vec![0; expected.len()];
+                    reader.read_exact(&mut body).await.unwrap();
+                    assert_eq!(body, expected);
+                    "204 No Content"
+                } else {
+                    "411 Length Required"
+                };
+                let reply = format!("HTTP/1.1 {status}\r\nConnection: close\r\n\r\n");
+                reader.get_mut().write_all(reply.as_bytes()).await.unwrap();
+            };
+            let (result, ()) = tokio::join!(app.send(req), receive);
+            result.unwrap();
+        }
+    }
 
     #[test]
     fn destination_requires_explicit_confirmation_and_unrestricted_device() {
