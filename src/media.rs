@@ -207,7 +207,7 @@ fn run_cli(pinned: &str, args: &[&str]) -> Option<String> {
     bounded_output(&mut command, std::time::Duration::from_secs(2))
 }
 
-fn bounded_output(command: &mut Command, limit: std::time::Duration) -> Option<String> {
+pub(crate) fn bounded_output(command: &mut Command, limit: std::time::Duration) -> Option<String> {
     use std::{io::Read, process::Stdio, thread, time::Instant};
     let mut child = command
         .stdin(Stdio::null())

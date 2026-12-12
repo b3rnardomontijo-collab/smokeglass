@@ -31,23 +31,28 @@
       </div>
     </section>
     <section class="pane scroll" id="library" hidden>
-      <h2>Spotify</h2>
+      <div class="row"><h2>Spotify</h2><button id="devices" hidden>Escolher saída</button></div>
       <p id="mode"></p>
       <div id="advanced" hidden>
-        <button id="devices">Escolher computador</button>
-        <div id="deviceList"></div>
-        <form id="search"><input type="search" required placeholder="Música ou artista" aria-label="Música ou artista"><button>Buscar</button></form>
-        <div class="wrap"><button id="playlists">Playlists</button><button id="shuffle">Aleatório</button><button id="repeat">Repetir</button></div>
-        <label id="spotifyVolume">Volume do Spotify<input type="range" aria-label="Volume do Spotify"></label>
+        <form id="search"><input type="search" required maxlength="160" placeholder="Música ou artista" aria-label="Música ou artista"><button>Buscar</button></form>
+        <div class="wrap"><button id="playlists">Minhas playlists</button><button id="playListAll" hidden>Tocar lista</button></div>
+        <div class="row"><h3 id="collectionTitle">Biblioteca</h3><button id="returnLists" hidden>Voltar</button></div>
         <div id="results"></div>
+        <p id="resultNote" role="status"></p>
+        <button id="moreTracks" hidden>Carregar mais</button>
       </div>
+      <button id="bigPlayer">Abrir player</button>
     </section>
     <section class="pane music">
-      <div class="row"><span id="destination"></span><button id="save" aria-label="Salvar no Spotify" hidden></button></div>
-      <div class="art"></div>
+      <div class="row" id="nowBar"><button id="collapseMusic" hidden>Voltar</button><span id="destination"></span><button id="save" aria-label="Salvar no Spotify" hidden></button><button id="expandMusic" aria-label="Ampliar player"></button></div>
+      <button type="button" class="art" aria-label="Alternar tamanho do player"></button>
       <div class="title"><strong></strong><small></small></div>
       <div class="row progress"><span>–:––</span><input type="range" aria-label="Posição na música" value="0" disabled><span>–:––</span></div>
       <div class="controls"></div>
+      <div id="nowOptions" hidden>
+        <div class="wrap"><button id="chooseOutput">Saída de áudio</button><button id="shuffle">Aleatório</button><button id="repeat">Repetir</button></div>
+        <label id="spotifyVolume">Volume do Spotify<input type="range" aria-label="Volume do Spotify" min="0" max="100"></label>
+      </div>
     </section>
     <section id="video" class="pane scroll" hidden>
       <div class="row"><h2></h2><a id="catalog" target="_blank" rel="noopener noreferrer">Abrir catálogo ↗</a></div>
@@ -64,10 +69,13 @@
       <button id="cancelEdit" hidden>Cancelar edição</button>
       <div id="links"></div>
     </section>
-    <div id="mini" class="pane row" hidden><span></span><div class="controls"></div></div>
+    <div id="mini" class="pane row" hidden><button id="miniTitle" aria-label="Abrir player"><span></span></button><div class="controls"></div></div>
   </article>
   <nav class="pane" aria-label="Painel"></nav>
 </main>
+<dialog id="outputs" aria-label="Spotify Connect"><div class="row"><h2>Saída de áudio</h2><button class="close" aria-label="Fechar"></button></div>
+<p>Escolha onde ouvir pelo Spotify Connect. Para a Alexa, vincule a mesma conta no app Alexa e peça para tocar Spotify.</p>
+<div id="deviceList"></div><button id="reloadOutputs">Atualizar lista</button></dialog>
 <dialog id="options" aria-label="Ajustes">
   <div class="row"><h2>Ajustes</h2><button class="close" aria-label="Fechar"></button></div>
   <details><summary>Monitor extra</summary><p>No PC, abra Smoke Glass → Monitor extra e inicie o spacedesk. No aplicativo spacedesk Viewer, conecte ao IP <strong id="ipHint"></strong>. Selecione Estender no Windows. Ao terminar, desconecte e encerre pelo PC.</p></details><p role="status" id="layoutStatus"></p>
@@ -100,15 +108,27 @@
   <p>Escolha uma tecla. As setas mudam a ordem do perfil.</p>
   <div id="order" class="wrap"></div>
   <form id="keyForm">
+    <label>Procurar ação<input type="search" id="findAction" placeholder="Ex. Fortnite, abrir app, colar, OBS"></label>
     <label>Ação<select id="action"></select></label>
+    <section id="binding" hidden>
+      <label id="targetGroup"><span id="targetLabel">Aplicativo</span><input id="appQuery" type="search" placeholder="Filtrar por nome" autocomplete="off"><select id="appList" aria-label="Escolher aplicativo"></select></label>
+      <button type="button" id="rescan">Atualizar lista</button>
+      <label id="manualGroup">Caminho do programa, arquivo ou pasta<input id="manualPath" placeholder="C:\Jogos\Atalho.lnk"></label>
+      <button id="chooseFile" type="button" hidden>Procurar no computador</button>
+      <label id="keysGroup"><span id="keysTitle">Comando</span><textarea id="command" rows="2" spellcheck="false" autocapitalize="none"></textarea></label>
+      <label id="altGroup">Segundo toque (opcional)<textarea id="otherCommand" rows="1" autocapitalize="none"></textarea></label>
+      <small id="bindingHint"></small>
+      <p id="bindingStatus" role="status"></p>
+    </section>
     <small>Crie outro perfil em Ajustes para usá-lo como pasta. As macros do PC aparecem após a conexão.</small>
     <label id="timerLabel" hidden>Tempo em segundos<input id="seconds" type="number" min="1" max="86400" value="60" inputmode="numeric"></label>
     <label>Nome<input id="name" maxlength="24" required></label>
     <div class="row"><div id="sample"></div><label>Ícone<select id="category"><option>Básicos</option><option>Criação</option><option>Mídia</option><option>Jogos</option><option>A a Z</option><option>F1 a F24</option></select></label></div>
+    <button id="useGlyph" type="button" hidden></button>
     <div id="collection" class="wrap"></div><button type="button" id="pinIcon">Guardar ícone selecionado</button>
 <div id="icons" class="wrap"></div>
     <label class="logo">Adicionar ícones à coleção (até 32)<input id="logo" multiple type="file" accept="image/png,image/jpeg,image/webp"></label>
-    <div class="row"><button type="button" id="up">← Anterior</button><button type="button" id="down">Próxima →</button><button>Salvar</button></div>
+    <div class="row"><button type="button" id="up">← Anterior</button><button type="button" id="down">Próxima →</button><button id="saveKey">Salvar</button></div>
   </form>
 </dialog>
 <dialog id="request"><div class="row"><h2>Criar ação</h2><button class="close" aria-label="Fechar"></button></div>

@@ -1,4 +1,4 @@
-const CACHE = "smoke-glass-v5";
+const CACHE = "smoke-glass-v7";
 const FILES = ["/","/index.html","/style.css","/panel.js","/icons.js","/connection.js","/glass.js","/player.js","/sites.js","/manifest.webmanifest","/icon-180.png","/icon-192.png","/icon-512.png"];
 self.addEventListener("install", event => event.waitUntil(
   caches.open(CACHE).then(cache => cache.addAll(FILES))

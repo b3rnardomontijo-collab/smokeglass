@@ -332,8 +332,14 @@ async fn layout(State(a): State<App>, h: HeaderMap, Json(v): Json<Value>) -> Res
     {
         return StatusCode::FORBIDDEN.into_response();
     }
+    if v["op"] == "programs" {
+        return crate::desk::applications(false).await;
+    }
     if v["proposal"].is_object() {
         let mut p = v["proposal"].clone();
+        if !crate::desk::resolve_apps(&mut p) {
+            return StatusCode::BAD_REQUEST.into_response();
+        }
         p["id"] = json!(&secret()[..24]);
         if actions::validate(&json!([p.clone()]).to_string()).is_err() {
             return StatusCode::BAD_REQUEST.into_response();
@@ -342,8 +348,9 @@ async fn layout(State(a): State<App>, h: HeaderMap, Json(v): Json<Value>) -> Res
         if slot.is_some() {
             return StatusCode::CONFLICT.into_response();
         }
+        let id = p["id"].clone();
         *slot = Some(p);
-        return Json(json!({"ok":true})).into_response();
+        return Json(json!({"ok":true,"id":id})).into_response();
     }
     settings(&v, false)
 }

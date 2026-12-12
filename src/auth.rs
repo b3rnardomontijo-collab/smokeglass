@@ -98,6 +98,7 @@ pub fn action_ok(a: &str) -> bool {
                 | "transfer"
                 | "search"
                 | "playlists"
+                | "tracks"
                 | "play"
                 | "pause"
                 | "next"

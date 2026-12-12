@@ -8,6 +8,34 @@ import assert from 'node:assert/strict';
 const check=`
 try{
  const check=(pass,name)=>{if(!pass)throw Error(name)};
+ installed={apps:["Minecraft Launcher","Forza Horizon 6","Fortnite","Roblox Player"].map((name,i)=>({name,target:"app:"+i})),windows:["obs64.exe","notepad.exe"]};
+ editor(0);
+ check(recipes.length>90,"catalog size");
+ for(const n of glyphSets.flat()){
+   setGlyph(n,true);
+   check(!$("#sample").innerHTML.includes("undefined"),"glyph "+n);
+   check(chosen()?.glyph===n||!$("#useGlyph").hidden,"suggest "+n);
+ }
+ for(let i=0;i<4;i++){
+   setGlyph(39+i,true);
+   $("#useGlyph").click();
+   check(chosen()?.glyph===39+i,"game suggestion "+i);
+   check(makeItem(chosen(),"game").steps[0]==="app:"+i,"game target "+i);
+ }
+ $("#findAction").value="copiar";$("#findAction").oninput({target:$("#findAction")});
+ $("#action").value=recipes.find(a=>a.name==="Copiar").action;$("#action").onchange();
+ $("#appList").value="obs64.exe";
+ check(makeItem(chosen(),"Copiar").steps.join(",")==="focus:obs64.exe,ctrl+c","target app");
+ const originalKey=profile().keys[0];
+ const nextKey={name:"Roblox",action:"custom:mock",glyph:42};
+ save("pendingKey",{owner:profile().id,slot:0,old:originalKey,key:nextKey});
+ state={custom:[]};finishKey();
+ check(profile().keys[0]===originalKey,"aguardar aprovação");
+ state.custom=[{id:"mock"}];finishKey();
+ check(profile().keys[0].action==="custom:mock","vínculo após aprovação");
+ profile().keys[0]=originalKey;state=null;
+ editor(1);
+ check($("#binding").hidden,"reset editor");
  const initialProfile=profile().name;
  const remote=structuredClone(prefs);
  remote.profiles[0].name="Trabalho";
@@ -31,6 +59,27 @@ try{
  $("#options").close();
  await exchange();
  check(document.body.dataset.theme==="t7","retomar");
+ const playlist="spotify:playlist:demo";
+ let played;
+ conn.send=async(a,v)=>{
+   if(a==="spotify.status")return {confirmed:true,device:"Echo",deviceId:"echo",available:true};
+   if(a==="spotify.devices")return [{id:"echo",name:"Echo",active:true},{name:"Celular",id:"phone"}];
+   if(a==="spotify.playlists")return {rows:[{title:"Mix",uri:playlist}]};
+   if(a==="spotify.tracks"&&v.playlist===playlist)return {rows:[{title:"Faixa",position:7,uri:"spotify:track:test"}]};
+   if(a==="spotify.play")played=v;
+ };
+ state={spotify:true};navigate(1);
+ await $("#devices").onclick();
+ check($("#deviceList").children.length===2,"saídas");
+ $("#outputs").close();
+ await $("#playlists").onclick();
+ $("#results button").click();await Promise.resolve();await Promise.resolve();
+ check($("#results").textContent.includes("Faixa"),"faixas");
+ $("#results button").click();await Promise.resolve();await Promise.resolve();
+ check(played?.position===7&&played.playlist===playlist,"contexto");
+ check(document.body.classList.contains("nowPlaying"),"player ampliado");
+ $("#collapseMusic").click();$("#returnLists").click();
+ check($("#results").textContent.includes("Mix"),"voltar");
  document.title="SmokeGlass-PASS";
 }catch(e){document.title="FAIL "+e.message}
 `;

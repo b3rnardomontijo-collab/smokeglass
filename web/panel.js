@@ -126,7 +126,7 @@ function drawGlyph(el,n) {
 const conn = new Connection({
   update(next) {
     const first=!state;
-    state=next; followApp(); sync();
+    state=next;finishKey();followApp();sync();
     if(live && next && (first || dirty.size || next.layoutRev!==revision)) exchange();
   },
   revoked() {
@@ -146,6 +146,7 @@ async function perform(action,value) {
   } catch (err) { notify(err.message); }
 }
 const showVideo = setupSites({$,read,save,notify,icon});
+window.addEventListener("playerresize",glass);
 const updatePlayer = setupPlayer({$,send,notify,icon,isBusy:()=>conn.pending.size>0});
 const elements = tabs.map((name,i) => {
   const b = document.createElement("button");
@@ -156,6 +157,7 @@ const elements = tabs.map((name,i) => {
 });
 function navigate(index) {
   page = index;
+  document.body.classList.remove("nowPlaying");
   document.body.dataset.tab = index;
   elements.forEach((b,i) => {
     b.classList.toggle("active",i===index);
@@ -163,11 +165,11 @@ function navigate(index) {
   });
   $("#deck").hidden = page !== 0;
   $("#library").hidden = page !== 1;
-  $(".music").hidden = page > 1;
+  $(".music").hidden = page !== 0;
   $("#video").hidden = ![2,3].includes(page);
   $("#sites").hidden = page !== 4;
-  $("#mini").hidden = page < 2;
-  $("article").classList.toggle("local",page>1);
+  $("#mini").hidden = page === 0;
+  $("article").classList.toggle("local",page>0);
   showVideo(index);
   updatePlayer(state,page);
   glass();
@@ -243,7 +245,7 @@ function renderKeys() {
     if (custom?.toggle) b.setAttribute("aria-pressed",!!custom.active);
     else b.removeAttribute("aria-pressed");
     const muted = id === "mic" ? state?.micMuted : id === "mute" ? state?.muted : false;
-    const reason = id==="timer" ? "" : id==="folder" ? (findProfile(value)<0 ? "Pasta removida" : "") : !state ? "PC desconectado"
+    const reason = id==="timer"  ? "" : id==="folder" ? (findProfile(value)<0 ? "Pasta removida" : "") : !state ? "PC desconectado"
       : id === "mic" && muted == null ? "Escolha a entrada"
       : id === "mute" && muted == null ? "Sem saída"
       : id === "discord" && state.discordAvailable === false ? "Não instalado"
@@ -313,6 +315,203 @@ $("#remove").onclick = () => {
   prefs.active = 0;
   persist();
 };
+const recipes=[];
+function addRecipes(group,rows){
+  for(const [glyph,name,command="",kind="shortcut",query=""] of rows)
+    recipes.push({glyph,name,command,kind,query,group,action:"new:"+recipes.length});
+}
+addRecipes("Aplicativos",[
+ [24,"Abrir aplicativo","","app"],[21,"Fechar aplicativo","","close"],[20,"Trazer janela para frente","","focus"],
+ [27,"Abrir arquivo ou pasta","","file"],[4,"Abrir site no PC","https://","url"],
+ [39,"Minecraft","","app","Minecraft"],[40,"Forza Horizon 6","","app","Forza"],
+ [41,"Fortnite","","app","Fortnite"],[42,"Roblox","","app","Roblox"]
+]);
+addRecipes("Personalizar",[
+ [0,"Atalho de teclado","ctrl+shift+k"],[16,"Sequência de ações","ctrl+c\ndelay:250\nctrl+v","macro"],
+ [17,"Alternar dois atalhos","ctrl+shift+1","toggle"],[9,"Digitar texto","","text"],
+ [4,"Webhook HTTPS","https://","get"]
+]);
+addRecipes("Sistema",[
+ [19,"Ajustes do Windows","win+i"],[0,"Visão de tarefas","win+tab"],[20,"Maximizar","win+up"],[26,"Minimizar","win+down"],
+ [21,"Fechar janela","alt+f4"],[16,"Nova aba","ctrl+t"],[17,"Confirmar","enter"],
+ [27,"Explorador de arquivos","win+e"],[25,"Subir uma pasta","alt+up"],[26,"Downloads","ctrl+j"],
+ [30,"Capturar região","win+shift+s"],[23,"Anotar captura","win+shift+s"],[29,"Câmera do Windows","open:ms-settings:privacy-webcam"],
+ [36,"Segurança do Windows","open:ms-settings:windowsdefender"],[38,"Gerenciador de tarefas","ctrl+shift+escape"],
+ [19,"Bluetooth","open:ms-settings:bluetooth"],[19,"Wi-Fi","open:ms-settings:network-wifi"],
+ [19,"Notificações","win+n"],[10,"Projetar tela","win+p"],[7,"Alternar janela","alt+tab"],
+ [33,"Mixer de volume","open:ms-settings:apps-volume"],[34,"Xbox Game Bar","win+g"],[35,"Capturar clipe","win+alt+g"],
+ [37,"Abrir Xbox","","app","Xbox"],[31,"Gravar ou parar • Game Bar","win+alt+r"]
+]);
+addRecipes("Mídia",[
+ [1,"Reproduzir ou pausar","playpause"],[13,"Parar mídia","stop"],[12,"Faixa anterior do sistema","prev"],
+ [14,"Próxima faixa do sistema","next"],[11,"Aumentar volume","volumeup"],[26,"Diminuir volume","volumedown"],
+ [22,"Silenciar ou restaurar","mute"],[2,"YouTube","https://www.youtube.com/","url"],[3,"Cinema • abrir site","https://","url"],
+ [1,"Abrir Spotify","","app","Spotify"],[2,"Tela cheia no navegador","f11"],[15,"Avançar no YouTube","l"],[12,"Voltar no YouTube","j"]
+]);
+addRecipes("Edição",[
+ [32,"Recortar","ctrl+x"],[9,"Copiar","ctrl+c"],[9,"Colar","ctrl+v"],[9,"Colar e enviar","ctrl+v\nenter","macro"],
+ [9,"Selecionar tudo","ctrl+a"],[9,"Salvar","ctrl+s"],[9,"Desfazer","ctrl+z"],[9,"Refazer","ctrl+y"],
+ [32,"Dividir • Premiere","ctrl+k"],[32,"Dividir • Resolve","ctrl+b"],[25,"Exportar • Premiere","ctrl+m"],
+ [26,"Importar","ctrl+i"],[23,"Marcador","m"],[32,"Excluir e fechar espaço","shift+delete"],[30,"Abrir imagem","","file"]
+]);
+addRecipes("Transmissão e chamadas",[
+ [18,"Discord • microfone","ctrl+shift+m"],[6,"Discord • fone","ctrl+shift+d"],
+ [29,"Zoom • câmera","alt+v"],[5,"Zoom • microfone","alt+a"],[7,"Zoom • chat","alt+h"],
+ [31,"OBS • gravar ou parar","ctrl+shift+f9"],[2,"OBS • iniciar transmissão","ctrl+shift+f10"],
+ [13,"OBS • encerrar transmissão","ctrl+shift+f11"],[30,"OBS • trocar cena","ctrl+shift+f8"],
+ [29,"OBS • câmera","ctrl+shift+f7"],[18,"OBS • microfone","ctrl+shift+f6"],
+ [30,"OBS • mostrar ou ocultar fonte","ctrl+shift+f5"],[28,"OBS • intervalo","ctrl+shift+f4"],[37,"OBS • salvar replay","ctrl+shift+f3"]
+]);
+addRecipes("Teclas",glyphSets.slice(4).flat().map(s=>[s,"Tecla "+s,s.toLowerCase()]));
+const fold=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+let installed=null,loadingApps=false;
+const chosen=()=>actions?.find(a=>a.action===$("#action").value);
+function listChoices(filter="",keep=""){
+  const select=$("#action");select.replaceChildren();
+  const groups=new Map();
+  for(const a of actions){
+    const title=a.group||"Painel e ações salvas";
+    if(!fold(title+" "+a.name).includes(fold(filter.trim())))continue;
+    if(!groups.has(title)){
+      const group=document.createElement("optgroup");group.label=title;
+      select.append(group);groups.set(title,group);
+    }
+    groups.get(title).append(new Option(a.name,a.action));
+  }
+  if(keep)select.value=keep;
+  else {select.selectedIndex=-1;select.add(new Option(select.options.length?"Escolha uma ação":"Nenhuma ação encontrada","",true,true),0)}
+}
+$("#findAction").oninput=e=>{listChoices(e.target.value);configure(null)};
+function targets(){
+ const a=chosen(),list=$("#appList");
+ if(!a?.kind)return;
+ const opening=a.kind==="app",optional=["shortcut","text","macro","toggle"].includes(a.kind);
+ const q=fold($("#appQuery").value);
+ const items=opening?(installed?.apps||[]):(installed?.windows||[]).map(name=>({name,target:name}));
+ const matches=items.filter(x=>fold(x.name).includes(q)).sort((x,y)=>x.name.localeCompare(y.name));
+ list.replaceChildren(new Option(optional?"Janela em foco":loadingApps?"Buscando…":matches.length?"Escolha um aplicativo":"Nenhum resultado",""));
+ for(const x of matches)list.add(new Option(x.name+(opening && desktop?" · "+x.target:""),x.target));
+ if(matches.length===1&&opening&&a.query&&q===fold(a.query)&&!$("#manualPath").value)list.selectedIndex=1;
+}
+async function scanApps(){
+ if(loadingApps)return;
+ if(location.protocol==="file:"){$("#bindingStatus").textContent="A lista de apps aparece no painel conectado ao PC.";return}
+ loadingApps=true;targets();
+ try{
+   const res=await layoutPost({op:"programs"});
+   if(!res.ok)throw Error();
+   installed=await res.json();
+   $("#bindingStatus").textContent="";
+ }catch{$("#bindingStatus").textContent="Conecte o PC e atualize a lista."}
+ finally{loadingApps=false;targets()}
+}
+$("#rescan").onclick=scanApps;
+$("#chooseFile").onclick=async e=>{
+ const b=e.currentTarget,a=chosen();b.disabled=true;
+ try{
+  const data=await (await layoutPost({op:"chooseFile"})).json();
+  if(data.path==null)throw Error();
+  if(data.path && chosen()===a){
+   $("#manualPath").value=data.path;$("#manualPath").oninput();
+   if(!a.query)$("#name").value=data.path.split(/[/\\]/).pop().replace(/\.(exe|lnk|url)$/i,"").slice(0,24);
+  }
+ }catch{$("#bindingStatus").textContent="Cole o caminho completo do arquivo."}
+ finally{b.disabled=false}
+};
+$("#appQuery").oninput=targets;
+$("#appList").onchange=()=>{
+ const a=chosen(),list=$("#appList");
+ if(list.value){
+   $("#manualPath").value="";
+   if(a.kind==="app"&&!a.query)$("#name").value=list.selectedOptions[0].text.split(" · ")[0].slice(0,24)
+ }
+};
+$("#manualPath").oninput=()=>$("#appList").selectedIndex=0;
+function configure(a){
+ const kind=a?.kind;
+ $("#binding").hidden=!kind;
+ $("#saveKey").textContent=kind&&!desktop?"Pedir ao PC":"Salvar";
+ $("#up").disabled=!!kind||!selected;$("#down").disabled=!!kind||selected===5;
+ if(!kind)return;
+ const optional=["shortcut","text","toggle","macro"].includes(kind);
+ const pick=optional||["app","focus","close"].includes(kind);
+ $("#appQuery").value=a.query;$("#manualPath").value="";
+ $("#targetGroup").hidden=$("#rescan").hidden=!pick;
+ $("#manualGroup").hidden=kind!=="file"&&!(kind==="app"&&desktop);
+ $("#chooseFile").hidden=!desktop||$("#manualGroup").hidden;
+ $("#targetLabel").textContent=optional?"Enviar para (opcional)":kind==="app"?"Abrir no PC":"Janela aberta no PC";
+ $("#keysGroup").hidden=!optional&&!["url","get"].includes(kind);
+ $("#keysTitle").textContent=({text:"Texto para digitar",url:"Endereço HTTPS",get:"URL do webhook",macro:"Um passo por linha",toggle:"Primeiro toque"})[kind]||"Atalho ou comando";
+ $("#altGroup").hidden=!["macro","toggle"].includes(kind);
+ $("#otherCommand").value=kind==="toggle"?"ctrl+shift+2":"";
+ $("#command").value=a.command;
+ $("#bindingStatus").textContent="";
+ $("#bindingHint").textContent=kind==="app"?"Escolha o jogo, o atalho ou o launcher. Se faltar, crie um atalho na área de trabalho e atualize a lista.":kind==="file"?"Informe o caminho completo no Windows.":kind==="close"?"Pede o fechamento de todas as janelas desse programa.":kind==="focus"?"O aplicativo já deve estar aberto.":kind==="macro"?"Exemplos: ctrl+c, delay:300, text:Olá, enter, open:https://example.org. Até 20 passos.":a.name.startsWith("OBS")?"Defina este mesmo atalho em OBS → Configurações → Teclas de atalho.":optional?"Escolha uma janela aberta ou use a janela em foco. Confira o atalho no aplicativo.":"O endereço será acessado pelo PC.";
+ if(pick){targets();if(!installed)scanApps()}
+}
+function makeItem(a,name){
+ const kind=a.kind,app=$("#appList").value,raw=$("#command").value,manual=$("#manualPath").value.trim().replace(/^"|"$/g,"");
+ const steps=[],alternate=[];
+ if(kind==="app"||kind==="file"){
+    const path=manual||(kind==="app"?app:"");
+    if(!path)throw Error( "Escolha o programa ou informe o caminho.");
+    steps.push(path.startsWith("app:")?path:"open:"+path)
+ }else if(kind==="close"||kind==="focus"){
+    if(!app)throw Error("Escolha uma janela aberta.");
+    steps.push(kind+":"+app)
+ }else if(kind==="get"||kind==="url"){
+    if(!/^https:\/\/[^/\s]+/i.test(raw))throw Error("Informe uma URL HTTPS completa.");
+    steps.push((kind==="get"?"get:":"open:")+raw.trim())
+ }else{
+    if(!raw.trim())throw Error("Informe o comando.");
+    const cmds=s=>s.split(/\r?\n/).map(t=>t.trim()).filter(Boolean);
+    if(app)steps.push("focus:"+app);
+    steps.push(...(kind==="text"?["text:"+raw]:cmds(raw)));
+    if(!$("#altGroup").hidden){
+      const other=cmds($("#otherCommand").value);
+      if(kind==="toggle"&&!other.length)throw Error("Informe o segundo atalho.");
+      if(other.length)alternate.push(...(app?["focus:"+app]:[]),...other)
+    }
+ }
+ return {name,steps,...(alternate.length?{alternate}:{})};
+}
+async function createKey(a,name){
+ const btn=$("#saveKey");
+ if(btn.disabled)return;
+ const status=$("#bindingStatus");
+ btn.disabled=true;
+ try{
+   const item=makeItem(a,name);
+   if(location.protocol==="file:")throw Error("Abra o painel conectado ao PC para salvar comandos.");
+   const slot=selected,owner=profile(),old=owner.keys[slot],image=glyph;
+   if(!fits("profiles",{...prefs,profiles:prefs.profiles.map(p=>p===owner?{...p,keys:p.keys.map((k,i)=>i===slot?{name,glyph:image,action:"custom:"+"x".repeat(32)}:k)}:p)}))return;
+   const id=newId().replaceAll("-","").slice(0,32);
+   const res=await layoutPost(desktop?{op:"append",item:{...item,id}}:{proposal:item});
+   if(!res.ok)throw Error(res.status===409?"Revise o pedido anterior no PC.":"Confira o comando e a conexão com o PC.");
+   const data=await res.json();
+   if(data.error)throw Error("Confira os atalhos, o caminho e os limites da sequência.");
+   const key={name,glyph:image,action:"custom:"+(desktop?id:data.id)};
+   if(desktop){
+     if(profile()===owner&&owner.keys[slot]===old){owner.keys[slot]=key;if(!persist())return}
+     exchange();
+   }else{
+     save("pendingKey",{owner:owner.id,slot,old,key})
+   }
+   $("#editor").close();
+   notify(desktop?"Ação salva no PC.":"No PC, abra o pedido, revise e salve. A tecla será atualizada após a aprovação.");
+ }catch(e){status.textContent=e.message}
+ finally{btn.disabled=false}
+}
+function finishKey(){
+ const pending=read("pendingKey",null);
+ if(!pending||!state?.custom?.some(a=>"custom:"+a.id===pending.key.action))return;
+ const p=prefs.profiles.find(p=>p.id===pending.owner);
+ save("pendingKey",null);
+ if(!p||JSON.stringify(p.keys[pending.slot])!==JSON.stringify(pending.old))return notify("Ação aprovada. Escolha a tecla para associá-la.");
+ p.keys[pending.slot]=pending.key;
+ if(persist())notify("Ação aprovada e vinculada.");
+}
+
 let selected, glyph, actions;
 function editor(i) {
   selected = i;
@@ -329,8 +528,9 @@ function editor(i) {
   actions.push({action:"timer",name:"Temporizador",glyph:28});
   for (const p of prefs.profiles) if (p!==profile()) actions.push({action:"folder:"+p.id,name:"Pasta • "+p.name,glyph:27});
   if (!actions.some(a=>a.action===key.action)) actions.push(key);
-  $("#action").replaceChildren(...actions.map(a=>new Option(a.name + (changesFocus(a.action)?" (foco)":"") , a.action)));
-  $("#action").value = key.action;
+  actions.push(...recipes);
+  $("#findAction").value="";
+  listChoices("",key.action);configure(null);
   $("#name").value = key.name;
   $("#timerLabel").hidden=key.action!=="timer";
   $("#seconds").disabled=$("#timerLabel").hidden;
@@ -378,7 +578,7 @@ async function browse(prefix){
             if(version!==pictureVersion)return;
             const c=document.createElement("canvas");c.width=c.height=128;
             c.getContext("2d").drawImage(img,0,0,128,128);
-            glyph=c.toDataURL();drawGlyph($("#sample"),glyph);
+            glyph=c.toDataURL();suggest(glyph);drawGlyph($("#sample"),glyph);
           }catch{notify("Não foi possível baixar este ícone.")}
         };
       }
@@ -391,9 +591,23 @@ async function browse(prefix){
   }catch{if(version===pictureVersion)box.textContent="Catálogo indisponível. Use os ícones locais ou importe uma imagem."}
 }
 catalog.oninput=()=>browse($("#category").value);
+function suggest(n){
+ const button=$("#useGlyph");
+ const fallback=n===18?5:n;
+ const suggestion=actions?.find(a=>a.glyph===fallback && a.action!==undefined && !a.action.startsWith("custom:")) || recipes.find(a=>a.kind==="app");
+ button.hidden=!suggestion||chosen()===suggestion;
+ if(!suggestion)return;
+ button.textContent="Usar ação: "+suggestion.name;
+ button.onclick=()=>{
+   $("#findAction").value="";listChoices("",suggestion.action);
+   $("#action").onchange();setGlyph(n,true);
+   $("#action").scrollIntoView({block:"nearest"})
+ };
+}
 function setGlyph(n,auto=false) {
   pictureVersion++;
   glyph=n;
+  suggest(n);
   const select=$("#category");
   if (auto) select.selectedIndex=Math.max(0,glyphSets.findIndex(group=>group.includes(n)));
     catalog.hidden=select.selectedIndex<glyphSets.length;
@@ -407,6 +621,7 @@ function setGlyph(n,auto=false) {
     b.title=label;
     b.setAttribute("aria-label",label);
     b.setAttribute("aria-pressed",i===n);
+    if(typeof i==="number"&&i>=39){b.className="gameIcon";b.append(document.createTextNode(label))}
     b.onclick=()=>setGlyph(i);
     return b;
   }));
@@ -466,7 +681,7 @@ $("#shade").oninput=()=>document.body.style.setProperty("--shade",$("#shade").va
 $("#shade").onchange=()=>save("shade",Number($("#shade").value));
 $("#shade").oninput();wallpaper(read("wallpaper","default"));
 $("#action").onchange = e => {
-  const a = actions[e.target.selectedIndex];
+  const a=chosen();configure(a);if(!a)return;
   $("#name").value = a.name.replace(/^Pasta • /,"").slice(0,24);
   $("#timerLabel").hidden=a.action!=="timer";
   $("#seconds").disabled=$("#timerLabel").hidden;
@@ -476,6 +691,8 @@ function commit(delta) {
   const keys = profile().keys, i = selected + delta;
   const name = $("#name").value.trim();
   if (!name) return notify("Informe um nome.");
+  const a=chosen();if(!a)return notify("Escolha a ação.");
+  if(a.kind)return createKey(a,name);
   const seconds=+$("#seconds").value;
   const current=keys[selected];
   if ($("#action").value==="timer" && !(Number.isInteger(seconds) && seconds>=1 && seconds<=86400))
@@ -597,7 +814,7 @@ async function exchange(){
     if(desktop){state=remote.controls;sync()}
     if(remote.data){
       const changed=new Set();
-      if(!desktop && initial)for(const k of Object.keys(localData(shared)))if(!(k in remote.data))dirty.add(k);
+      if(!desktop && initial)for (const k of Object.keys(localData(shared)))if(!(k in remote.data))dirty.add(k);
       const updates=Object.entries(remote.data).filter(([k,v])=>shared.includes(k)&&JSON.stringify(read(k,null))!==JSON.stringify(v));
       if(updates.length&&($("dialog[open]")||document.querySelector("#frame iframe")||document.activeElement?.matches("input,textarea")))return;
       for(const [k,v] of updates){

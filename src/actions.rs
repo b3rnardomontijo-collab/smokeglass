@@ -91,6 +91,7 @@ enum Step<'a> {
     Open(&'a str),
     Get(&'a str),
     Close(&'a str),
+    Focus(&'a str),
 }
 
 fn https(s: &str) -> bool {
@@ -103,7 +104,13 @@ fn https(s: &str) -> bool {
 
 fn open_target(s: &str) -> bool {
     let b = s.as_bytes();
-    https(s)
+    s.strip_prefix(r"shell:AppsFolder\").is_some_and(|id| {
+        id.len() <= 256
+            && id.contains('!')
+            && id
+                .bytes()
+                .all(|c| c.is_ascii_alphanumeric() || b"._-!".contains(&c))
+    }) || https(s)
         || (b.len() >= 3
             && b[0].is_ascii_alphabetic()
             && b[1] == b':'
@@ -129,13 +136,17 @@ fn step(raw: &str) -> Result<Step<'_>, String> {
         Some(("text", s)) if (1..=1024).contains(&s.chars().count()) => Ok(Step::Text(s)),
         Some(("open", s)) if open_target(s) => Ok(Step::Open(s)),
         Some(("get", s)) if https(s) => Ok(Step::Get(s)),
-        Some(("close", s))
+        Some((op @ ("close" | "focus"), s))
             if (5..=255).contains(&s.len())
                 && s.trim() == s
                 && s.to_ascii_lowercase().ends_with(".exe")
                 && !s.contains(['\\', '/', ':', '"', '<', '>', '|', '*', '?']) =>
         {
-            Ok(Step::Close(s))
+            Ok(if op == "focus" {
+                Step::Focus(s)
+            } else {
+                Step::Close(s)
+            })
         }
         None => Ok(Step::Press(chord(raw)?)),
         _ => Err(BAD_CONFIG.into()),
@@ -333,6 +344,7 @@ mod desktop {
     struct Search<'a> {
         exe: &'a str,
         sent: bool,
+        focus: bool,
     }
     unsafe extern "system" fn visit(hwnd: HWND, param: isize) -> i32 {
         // EnumWindows is synchronous. The context lives for the whole enumeration.
@@ -345,14 +357,44 @@ mod desktop {
                     && GetWindowThreadProcessId(hwnd, &mut verify) != 0
                     && verify == pid
                 {
+                    if search.focus {
+                        if IsIconic(hwnd) != 0 {
+                            ShowWindowAsync(hwnd, SW_RESTORE);
+                        }
+                        search.sent = SetForegroundWindow(hwnd) != 0;
+                        return 0;
+                    }
                     search.sent |= PostMessageW(hwnd, WM_CLOSE, 0, 0) != 0;
                 }
             }
         }
         1
     }
+    pub fn focus(exe: &str) -> Result<(), String> {
+        let mut search = Search {
+            exe,
+            sent: false,
+            focus: true,
+        };
+        unsafe {
+            EnumWindows(Some(visit), &mut search as *mut _ as isize);
+        }
+        for _ in 0..12 {
+            if foreground().eq_ignore_ascii_case(exe) {
+                return Ok(());
+            }
+            std::thread::sleep(std::time::Duration::from_millis(25));
+        }
+        Err(format!(
+            "Abra {exe} e permita que o Windows traga a janela para frente."
+        ))
+    }
     pub fn close(exe: &str) -> Result<(), String> {
-        let mut search = Search { exe, sent: false };
+        let mut search = Search {
+            exe,
+            sent: false,
+            focus: false,
+        };
         unsafe {
             EnumWindows(Some(visit), &mut search as *mut _ as isize);
         }
@@ -371,6 +413,9 @@ mod desktop {
     }
     pub fn open(_: &str) -> Result<(), String> {
         Err("Recurso exclusivo do Windows.".into())
+    }
+    pub fn focus(_: &str) -> Result<(), String> {
+        Err(super::BAD_CONFIG.into())
     }
     pub fn close(s: &str) -> Result<(), String> {
         open(s)
@@ -399,6 +444,23 @@ fn webhook(url: &str, remaining: Duration) -> Result<(), String> {
         })
 }
 
+fn verify_target(expected: Option<&str>, current: &str) -> Result<(), String> {
+    if expected.is_some_and(|exe| !current.eq_ignore_ascii_case(exe)) {
+        return Err("O app perdeu o foco. A sequência foi interrompida.".into());
+    }
+    Ok(())
+}
+#[test]
+fn focus_and_app_targets() {
+    assert!(verify_target(Some("Obs64.exe"), "obs64.exe").is_ok());
+    assert!(verify_target(Some("obs64.exe"), "game.exe").is_err());
+    assert!(verify_target(Some("obs64.exe"), "").is_err());
+    assert!(step("focus:obs64.exe").is_ok());
+    assert!(step("focus:folder/game.exe").is_err());
+    assert!(step(r"open:shell:AppsFolder\Microsoft.MinecraftUWP_8wekyb3d8bbwe!App").is_ok());
+    assert!(step(r"open:shell:AppsFolder\invalido").is_err());
+    assert!(step("open:steam://run/0").is_err());
+}
 fn execute(command: Shortcut, allowed: impl Fn() -> bool) -> Result<(), String> {
     let alternate = TOGGLED.lock().unwrap().get(&command.id) == Some(&command);
     let steps = if alternate {
@@ -417,9 +479,18 @@ fn execute(command: Shortcut, allowed: impl Fn() -> bool) -> Result<(), String> 
         }
         Ok(remaining)
     };
+    let mut target = None;
     for raw in steps {
         let remaining = check()?;
-        match step(raw)? {
+        let parsed = step(raw)?;
+        if target.is_some() && matches!(parsed, Step::Press(_) | Step::Text(_)) {
+            verify_target(target, &foreground())?;
+        }
+        match parsed {
+            Step::Focus(exe) => {
+                desktop::focus(exe)?;
+                target = Some(exe);
+            }
             Step::Press(keys) => press(&keys)?,
             Step::Text(s) => type_text(s)?,
             Step::Open(target) => desktop::open(target)?,

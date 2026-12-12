@@ -18,7 +18,7 @@ let last=''
 export function glass(){
  const main=canvas.getBoundingClientRect()
  if(!main.width||!main.height)return
- const tag=document.body.dataset.tab+'-'+main.width+'-'+main.height
+ const tag=String(document.body.classList.contains('nowPlaying'))+document.body.dataset.tab+'-'+main.width+'-'+main.height
  if(tag===last)return
  last=tag
  const scale=Math.min(1,1024/Math.max(main.width,main.height))

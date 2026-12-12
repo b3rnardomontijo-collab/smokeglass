@@ -21,7 +21,7 @@ button:hover,#studio button:hover{background:#384446}
 :focus-visible{outline:2px solid #a3e5d3;outline-offset:3px}
 @media(max-width:660px){body{padding:0 12px}section,details{padding:16px}nav{gap:10px 16px}}
 </style><header><h1><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="3"/><rect x="18" y="2" width="12" height="12" rx="3"/><rect x="2" y="18" width="12" height="12" rx="3"/><path d="M18 24h12m-6-6v12" stroke="currentColor" stroke-width="3"/></svg>Smoke Glass</h1><span id="state">Conectando ao serviço…</span></header><nav aria-label="Seções"><a href="#studio">Ações</a><a href="#music">Música</a><a href="#connect">Conectar dispositivo</a><a href="#monitor">Monitor extra</a></nav>
-<section id="workspace"><div><h2>Seu painel</h2><p>Organize as teclas, escolha um tema e edite os perfis.</p></div><button id="layout">Editar painel</button></section>
+<section id="workspace"><div><h2>Seu painel</h2><p>Clique em uma tecla para escolher um aplicativo, jogo ou comando. Para sequências, use Minhas ações.</p></div><button id="layout">Editar painel</button> </section>
 <details id="monitor"><summary>Monitor extra</summary><p>Instale o <a href="https://www.spacedesk.net/" target="_blank" rel="noreferrer">spacedesk DRIVER</a> no Windows e o Viewer no Android ou iPad. Use uma rede privada e ative a senha e a criptografia no driver.</p>
 <p>Após instalar, clique em Encerrar monitor para deixar o serviço em modo manual. Para usar, clique em Iniciar monitor, conecte o Viewer ao IP do painel e escolha Win + P → Estender. Ao sair, confirme a solicitação do Windows para parar o serviço iniciado aqui.</p>
 <button data-monitor="start">Iniciar monitor</button> <button data-monitor="stop">Encerrar monitor</button><p id="monitorResult" role="status"></p></details>
@@ -41,15 +41,15 @@ button:hover,#studio button:hover{background:#384446}
 <hr>
 <h2>Fonte de música</h2><small>Inicie uma música no PC. Se o modo automático não detectar o Spotifast, escolha Spotifast CLI e salve.</small>
 <div class="line"><select id="source" aria-label="Player"></select><button id="scan">Atualizar lista</button><button id="choose">Salvar fonte</button></div>
-<output id="feedback" role="status"></output><datalist id="programs"></datalist>
+<output id="feedback" role="status"></output><datalist id="programs"></datalist><datalist id="windows"></datalist>
 </section>
 <script>
 {
 const el=id=>document.getElementById(id)
-let library=[],current='',loaded=false
+let library=[],current='',loaded=false,before='',approvedId=''
 const presets={'Copiar':['ctrl+c'],'Colar':['ctrl+v'],'Recortar':['ctrl+x'],'Desfazer':['ctrl+z'],'Refazer':['ctrl+y'],'Selecionar tudo':['ctrl+a'],'Salvar arquivo':['ctrl+s'],'Nova aba':['ctrl+t'],'Reabrir aba':['ctrl+shift+t'],'Alternar janela':['alt+tab'],'Explorador':['win+e'],'Gerenciador de tarefas':['ctrl+shift+escape'],'Configurações':['win+i'],'Bluetooth':['open:ms-settings:bluetooth'],'Wi-Fi':['open:ms-settings:network-wifi'],'Notificações':['win+n'],'Capturar região':['win+shift+s'],'Gravar Game Bar':['win+alt+r'],'Salvar clipe':['win+alt+g'],'Discord • microfone':['ctrl+shift+m'],'Discord • fone':['ctrl+shift+d'],'Zoom • microfone':['alt+a'],'Zoom • câmera':['alt+v'],'OBS • gravar / parar':['ctrl+shift+f9'],'OBS • trocar cena':['ctrl+shift+f8'],'Premiere • cortar':['ctrl+k'],'Resolve • dividir':['ctrl+b'],'Renderizar':['ctrl+m'],'Importar':['ctrl+i'],'YouTube no PC':['open:https://www.youtube.com/'],'Pesquisa no navegador':['ctrl+l','delay:150','text:Minha pesquisa','enter']}
 
-const kinds={'':'Atalho','media':'Multimídia','open:':'Abrir app, arquivo ou site','close:':'Fechar app','text:':'Digitar texto','delay:':'Esperar (ms)','get:':'Webhook GET'}
+const kinds={'':'Atalho','media':'Multimídia','open:':'Abrir app, arquivo ou site','focus:':'Focar janela','close:':'Fechar app','text:':'Digitar texto','delay:':'Esperar (ms)','get:':'Webhook GET'}
 const media={playpause:'Play / pausa',prev:'Anterior',next:'Próxima',stop:'Parar',volumeup:'Volume +',volumedown:'Volume −',mute:'Mudo'}
 function say(msg,bad=false,target='report'){el(target).className=bad?'bad':'';el(target).textContent=msg}
 async function call(op,extra={}){
@@ -86,8 +86,10 @@ function step(group,raw=''){
  f.setAttribute('aria-label','Valor do passo')
  if(sel.value==='media'){for(const [id,title] of Object.entries(media))f.add(new Option(title,id))}
  else{
- f.placeholder=({'':'ctrl+shift+f8','open:':'Procure no menu Iniciar ou cole caminho completo / HTTPS','close:':'notepad.exe','text:':'Texto a digitar','delay:':'1 a 5000','get:':'https://…'})[sel.value]
+ f.placeholder=({'':'ctrl+shift+f8','open:':'Procure no menu Iniciar ou cole caminho completo / HTTPS','focus:':'Escolha uma janela aberta','close:':'notepad.exe','text:':'Texto a digitar','delay:':'1 a 5000','get:':'https://…'})[sel.value]
  if(sel.value==='open:')f.setAttribute('list','programs')
+ if(['focus:','close:'].includes(sel.value))f.setAttribute('list','windows')
+ if(['focus:','close:','open:'].includes(sel.value))f.onfocus=loadPrograms
  }
  if(value)f.value=value
  if(field)field.replaceWith(f);else row.append(f);field=f
@@ -101,7 +103,7 @@ function step(group,raw=''){
  el(group).append(row)
 }
 function edit(item={}){
- current=item.id||'';el('label').value=item.name||'';el('dropKey').disabled=!current;el('saved').value=current;el('preset').selectedIndex=0
+ approvedId='';current=item.id||'';el('label').value=item.name||'';el('dropKey').disabled=!current;el('saved').value=current;el('preset').selectedIndex=0
  el('first').replaceChildren();el('second').replaceChildren()
  for(const x of item.steps||[''])step('first',x)
  for(const x of item.alternate||[])step('second',x)
@@ -110,7 +112,7 @@ function edit(item={}){
 function list(){el('saved').replaceChildren(new Option('Nova ação',''),...library.map(x=>new Option(x.name,x.id)))}
 async function store(items,id){
  if(!loaded)throw Error('A lista ainda não foi carregada.')
- await call('macros',{items});library=items;list();edit(library.find(x=>x.id===id));say(id?'Salva. Selecione no dispositivo em Editar teclas.':'Ação removida.')
+ const result=await call('macros',{items,before}); before=result.raw;library=items;list();edit(library.find(x=>x.id===id));say(id?'Salva. Selecione no dispositivo em Editar teclas.':'Ação removida.')
 }
 el('preset').add(new Option('Usar modelo…',''))
 for(const name of Object.keys(presets))el('preset').add(new Option(name,name))
@@ -121,7 +123,7 @@ el('addFirst').onclick=()=>step('first');el('addSecond').onclick=()=>step('secon
 el('dropKey').onclick=()=>{if(confirm('Remover a ação? As teclas associadas ficarão indisponíveis.'))store(library.filter(x=>x.id!==current),'').catch(e=>say(e.message,true))}
 el('commit').onclick=async()=>{
  try{
- const name=el('label').value.trim(),id=current||crypto.randomUUID().replaceAll('-','')
+ const name=el('label').value.trim(),id=current||approvedId||crypto.randomUUID().replaceAll('-','')
  if(!name)throw Error('Escolha um nome.')
  const read=g=>Array.from(el(g).children,r=>r.read())
  const steps=read('first'),alternate=read('second')
@@ -135,7 +137,7 @@ async function scan(initial){
  const d=await call('read')
  el('source').replaceChildren(new Option('Automático',''),...Array.from(new Set([...d.list,'Spotifast CLI',d.source].filter(Boolean)),x=>new Option(x,x)))
  el('source').value=d.source
- if(initial){library=JSON.parse(d.raw.replace(/^\uFEFF/,''));list();edit();loaded=true}
+ if(initial){before=d.raw; library=JSON.parse(d.raw.replace(/^\uFEFF/,''));list();edit();loaded=true}
  say(d.list.length+' fonte(s) disponível(is)',false,'feedback')
  }catch(e){say(e.message,true)}
 }
@@ -143,6 +145,12 @@ el('scan').onclick=()=>scan(false)
 el('choose').onclick=()=>call('source',{source:el('source').value}).then(()=>say('Fonte salva. Confira o painel em alguns segundos.',false,'feedback')).catch(e=>say(e.message,true,'feedback'))
 el('layout').onclick=()=>window.open('/index.html#'+location.hash.slice(1).split(':')[0],'_blank','noopener')
 let proposed=null
+async function refreshMacros(){
+ if(loaded && !current && !el('label').value && !el('first').querySelector('input')?.value){
+  try{const d=await call('listMacros');if(d.raw!==before){library=JSON.parse(d.raw);before=d.raw;list()}}catch{}
+ }
+}
+window.addEventListener('focus',refreshMacros)
 async function checkRequest(){
  try{
  proposed=await call('proposal')
@@ -152,10 +160,19 @@ async function checkRequest(){
  }catch{}finally{setTimeout(checkRequest,3000)}
 }
 el('dismiss').onclick=async()=>{if(proposed)await call('proposal',{dismiss:proposed.id});el('proposal').style.display='none'}
-el('inspect').onclick=async()=>{if(!proposed||!loaded)return;const copy={...proposed,id:''};await el('dismiss').onclick();edit(copy);say('Confira cada passo antes de salvar.');el('studio').scrollIntoView()}
+el('inspect').onclick=async()=>{if(!proposed||!loaded)return;const copy={...proposed,idForApproval:proposed.id,id:''};await el('dismiss').onclick();edit(copy);approvedId=copy.idForApproval;say('Confira cada passo antes de salvar.');el('studio').scrollIntoView()}
 checkRequest()
 scan(true)
-call('programs').then(paths=>{for(const path of paths.sort())el('programs').append(new Option(path.split('\\').pop(),path))}).catch(()=>say('Menu Iniciar indisponível. Use o caminho completo.',true))
+let lastScan=0
+async function loadPrograms(){
+ if(Date.now()-lastScan<15000)return
+ lastScan=Date.now()
+ try{
+ const {apps,windows}=await call('programs')
+ el('programs').replaceChildren(...apps.map(a=>new Option(a.name,a.target)))
+ el('windows').replaceChildren(...windows.map(s=>new Option(s,s)))
+ }catch{lastScan=0;say('Lista indisponível. Use o caminho completo.',true)}
+}
 }
 </script>
 

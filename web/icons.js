@@ -33,8 +33,15 @@ export const glyphSets = [
   [0,4,5,6,7,8,9,10,11,27,28],
   [29,30,31,32,33,23,3,5,8],
   [1,2,3,6,11,12,13,14,15,22,33],
-  [34,35,36,37,38,7,10,8],
+  [39,40,41,42,34,35,36,37,38,7,10,8],
   Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ"),
   Array.from({length:24},(_,i)=>"F"+(i+1))
 ];
-export const glyphNames = ["Grade","Música","Vídeo","Cinema","Sites","Microfone","Fone","Conversa","Captura","Notas","Tela","Volume","Anterior","Pausa","Próxima","Reproduzir","Mais","Confirmar","Sem voz","Ajustes","Expandir","Fechar","Sem som","Desenhar","Abrir","Subir","Descer","Pasta","Timer","Câmera","Imagem","Gravar","Cortar","Áudio","Controle","Mira","Escudo","Troféu","Velocímetro"];
+export const glyphNames = ["Grade","Música","Vídeo","Cinema","Sites","Microfone","Fone","Conversa","Captura","Notas","Tela","Volume","Anterior","Pausa","Próxima","Reproduzir","Mais","Confirmar","Sem voz","Ajustes","Expandir","Fechar","Sem som","Desenhar","Abrir","Subir","Descer","Pasta","Timer","Câmera","Imagem","Gravar","Cortar","Áudio","Controle","Mira","Escudo","Troféu","Velocímetro","Minecraft","Forza Horizon 6","Fortnite","Roblox"];
+
+icons.push(
+ 'M12 2 22 7v10l-10 5-10-5V7z M2 7l10 5 10-5M12 12v10 M2 11l4 2v-2l3 1.5v3L12 17m0-2 3-1.5v-2l3-1.5v3l4-2',
+ 'M2 6h15l-3 3H5zm4 6h6l-2 2H8zm15-2c-5 1-8 6-7 9 1 3 7 2 7-2 0-3-4-4-7-1',
+ 'M6 3l14-1-1 5-8 1v3l6-1-1 5-5 1v5l-6 1z',
+ 'M6 2l16 4-4 16L2 18z M10 9l5 1-1 5-5-1z'
+);

@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/b3rnardomontijo-collab/smokeglass/releases/download/v0.5.0-beta/SmokeGlass-v5-Windows.zip"><img src="https://img.shields.io/badge/Baixar_para_Windows_x64-0.5.0_beta-9FE6D1?style=for-the-badge&labelColor=173634" alt="Baixar Smoke Glass v0.5.0 beta para Windows x64" /></a>
+  <a href="https://github.com/b3rnardomontijo-collab/smokeglass/releases/download/v0.7.0-beta/SmokeGlass-v7-Windows.zip"><img src="https://img.shields.io/badge/Baixar_para_Windows_x64-0.7.0_beta-9FE6D1?style=for-the-badge&labelColor=173634" alt="Baixar Smoke Glass v0.7.0 beta para Windows x64" /></a>
 </p>
 
 <p align="center">
@@ -23,15 +23,17 @@ Silencie o microfone, grave uma partida ou pule uma música sem sair do jogo. O 
 O serviço em Rust roda na bandeja do Windows. O painel abre no navegador do dispositivo pela rede local. Você pode editar as teclas em qualquer uma das telas.
 
 <a id="instalar"></a>
+**[Novidades da v7](releases/v0.7.0-beta.md)** · Spotify Connect, player ampliado, playlists e seleção de aplicativos.
+
 ## Comece pelo PC
 
-1. **[Baixe o ZIP para Windows x64](https://github.com/b3rnardomontijo-collab/smokeglass/releases/download/v0.5.0-beta/SmokeGlass-v5-Windows.zip)** e extraia a pasta inteira. Abra `SmokeGlass.exe`. Você só precisa do Rust se quiser compilar o projeto.
+1. **[Baixe o ZIP para Windows x64](https://github.com/b3rnardomontijo-collab/smokeglass/releases/download/v0.7.0-beta/SmokeGlass-v7-Windows.zip)** e extraia a pasta inteira. Abra `SmokeGlass.exe`. Você só precisa do Rust se quiser compilar o projeto.
 2. **Conecte os aparelhos à mesma rede privada.** Leia o primeiro QR para obter o certificado local. Compare a impressão SHA-256 completa com a exibida no PC antes de instalar. Se ela não coincidir, pare.
 3. **Leia o segundo QR** no Chrome do Android ou no Safari do iPad. Adicione o painel à tela inicial, abra pelo ícone e toque em **Conectar PC**.
 4. **Digite o código e confirme no Windows.** Para testar, ajuste o volume pelo celular.
 
 > [!NOTE]
-> Esta é uma beta pública. O executável ainda não tem assinatura digital. O [arquivo de verificação SHA-256](https://github.com/b3rnardomontijo-collab/smokeglass/releases/download/v0.5.0-beta/SHA256SUMS.txt) permite conferir o ZIP. A integração com Spotifast e a segunda tela ainda precisam de validação em aparelhos físicos.
+> Esta é uma beta pública. O executável ainda não tem assinatura digital. O [arquivo de verificação SHA-256](https://github.com/b3rnardomontijo-collab/smokeglass/releases/download/v0.7.0-beta/SHA256SUMS.txt) permite conferir o ZIP. A integração com Spotifast e a segunda tela ainda precisam de validação em aparelhos físicos.
 
 <a id="personalizar"></a>
 ## Um painel para cada aplicativo
@@ -62,6 +64,12 @@ Para criar uma tecla de gravação, defina um atalho no OBS. No Smoke Glass, abr
 | Estender a área de trabalho | **Monitor extra** com o [spacedesk](https://www.spacedesk.net/) instalado separadamente |
 
 <a id="guia"></a>
+## Ações e aplicativos
+
+No PC abra **Editar painel**. No Android ou iPad use **Editar teclas**. Procure um dos 131 modelos pelo nome ou use a sugestão do ícone. Confira o aplicativo selecionado e salve. Para pedidos enviados pelo celular ou tablet, revise e aprove os passos no Windows.
+
+Para Minecraft, Forza Horizon 6, Fortnite e Roblox, selecione o atalho do jogo. Se só aparecer o launcher, crie um atalho do jogo na área de trabalho e atualize a lista. Para outros programas, use **Abrir aplicativo**. Para enviar um atalho a uma janela aberta, use **Enviar para**. Se houver várias janelas do mesmo executável, confira o foco antes de enviar texto.
+
 ## Guia técnico
 
 <details>
@@ -146,7 +154,7 @@ O microfone usa inicialmente a entrada padrão de comunicações. Em Ajustes esc
 
 **Spotify básico.** Abra o Spotify no Windows e inicie uma faixa. O painel usa a sessão de mídia identificada do Spotify. Se o aplicativo não expuser a sessão ou o recurso, os respectivos controles ficam indisponíveis.
 
-**Spotify Premium.** Para acessar o modo avançado, configure um app pessoal no [Spotify for Developers](https://developer.spotify.com/dashboard) com Web API e retorno exato `http://127.0.0.1:8789/callback`. No PC abra Conectar Spotify e informe o Client ID, nunca o segredo. Autorize no navegador. No iPad abra Spotify → Escolher computador e confirme o dispositivo correto. O serviço pede uma nova confirmação após reiniciar. A busca mostra até 10 faixas e a lista até 50 playlists. Acesso depende das permissões e dos controles do dispositivo. Para desconectar, revogue o app na conta Spotify, encerre o serviço e remova spotify.dpapi da pasta de dados.
+**Spotify Premium.** Para acessar o modo avançado, configure um app pessoal no [Spotify for Developers](https://developer.spotify.com/dashboard) com Web API e retorno exato `http://127.0.0.1:8789/callback`. No PC abra Spotify Premium e informe o Client ID, nunca o segredo. Autorize no navegador. No painel abra Spotify → Escolher saída e confirme o dispositivo. Para usar a Alexa, vincule a mesma conta no app Alexa e peça para tocar Spotify antes de atualizar a lista. O serviço pede uma nova confirmação após reiniciar. Em Minhas playlists, abra uma lista e toque em uma faixa para continuar na sequência da playlist. Toque na capa ou no miniplayer para ampliar. O acesso às faixas e aos controles depende da API e do dispositivo. Para desconectar, revogue o app na conta Spotify, encerre o serviço e remova spotify.dpapi da pasta de dados.
 
 **YouTube, OnlyFlix e Sites.** Use links HTTPS. Na aba OnlyFlix, salve o endereço do site que você utiliza. O programa não adivinha o domínio. Para assistir no painel, cole o link na aba correspondente. Se o provedor bloquear a incorporação ou exigir login, abra o catálogo ou link direto no iPad. O miniplayer só fica disponível dentro do painel. Não há retransmissão de vídeo pelo PC.
 
@@ -182,4 +190,4 @@ Desmarque Iniciar com o Windows, revogue o iPad e escolha Sair na bandeja. No iP
 
 [Relate um problema](https://github.com/b3rnardomontijo-collab/smokeglass/issues/new) com a versão do Windows, o aparelho, o navegador e os passos para reproduzir a falha. Oculte códigos de pareamento, QR codes, endereços locais e credenciais das capturas.
 
-[Licença MIT](LICENSE) · [Notas da versão](releases/v0.5.0-beta.md)
+[Licença MIT](LICENSE) · [Notas da versão](releases/v0.7.0-beta.md)
