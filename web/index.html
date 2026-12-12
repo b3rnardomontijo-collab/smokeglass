@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101214">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Smoke Glass</title>
+  <link rel="apple-touch-icon" href="/icon-180.png">
+  <link rel="icon" href="/icon-192.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/panel.js"></script>
+</head>
+<body data-tab="0">
+<main>
+  <canvas aria-hidden="true"></canvas>
+  <header>
+    <button id="back" hidden aria-label="Voltar para o perfil anterior">← Voltar</button>
+    <button id="profile" aria-label="Perfis e ajustes"><strong></strong></button>
+    <button id="status"><b>●</b><span>Conectar PC</span></button>
+    <time></time>
+    <button id="settings" aria-label="Ajustes"></button>
+  </header>
+  <article>
+    <section class="pane deck" id="deck">
+      <div class="row"><h2>Atalhos do PC</h2><button id="edit">Editar teclas</button></div>
+      <div class="keys"></div>
+      <div class="row volume"><button id="mute" aria-label="Silenciar saída" disabled></button>
+        <input type="range" value="0" id="volume" aria-label="Volume do PC" disabled><output for="volume">—</output>
+      </div>
+    </section>
+    <section class="pane scroll" id="library" hidden>
+      <h2>Spotify</h2>
+      <p id="mode"></p>
+      <div id="advanced" hidden>
+        <button id="devices">Escolher computador</button>
+        <div id="deviceList"></div>
+        <form id="search"><input type="search" required placeholder="Música ou artista" aria-label="Música ou artista"><button>Buscar</button></form>
+        <div class="wrap"><button id="playlists">Playlists</button><button id="shuffle">Aleatório</button><button id="repeat">Repetir</button></div>
+        <label id="spotifyVolume">Volume do Spotify<input type="range" aria-label="Volume do Spotify"></label>
+        <div id="results"></div>
+      </div>
+    </section>
+    <section class="pane music">
+      <div class="row"><span id="destination"></span><button id="save" aria-label="Salvar no Spotify" hidden></button></div>
+      <div class="art"></div>
+      <div class="title"><strong></strong><small></small></div>
+      <div class="row progress"><span>–:––</span><input type="range" aria-label="Posição na música" value="0" disabled><span>–:––</span></div>
+      <div class="controls"></div>
+    </section>
+    <section id="video" class="pane scroll" hidden>
+      <div class="row"><h2></h2><a id="catalog" target="_blank" rel="noopener noreferrer">Abrir catálogo ↗</a></div>
+      <form id="configure"><input type="url" aria-label="Endereço do OnlyFlix" placeholder="Endereço HTTPS do OnlyFlix" required><button>Salvar endereço</button></form>
+      <form id="watch"><input type="url" aria-label="Link do vídeo" placeholder="Cole o link do vídeo" required><button>Assistir aqui</button></form>
+      <p>O vídeo toca no dispositivo. Se o site bloquear o player, abra o link em outra aba.</p>
+      <a id="direct" target="_blank" rel="noopener noreferrer" hidden>Abrir vídeo no site ↗</a>
+      <div id="frame"></div>
+    </section>
+    <section id="sites" class="pane scroll" hidden>
+      <h2>Favoritos do dispositivo</h2>
+      <form id="bookmark"><input required maxlength="48" placeholder="Nome" aria-label="Nome do site">
+        <input required type="url" placeholder="https://" aria-label="Endereço do site"><button>Adicionar</button></form>
+      <button id="cancelEdit" hidden>Cancelar edição</button>
+      <div id="links"></div>
+    </section>
+    <div id="mini" class="pane row" hidden><span></span><div class="controls"></div></div>
+  </article>
+  <nav class="pane" aria-label="Painel"></nav>
+</main>
+<dialog id="options" aria-label="Ajustes">
+  <div class="row"><h2>Ajustes</h2><button class="close" aria-label="Fechar"></button></div>
+  <details><summary>Monitor extra</summary><p>No PC, abra Smoke Glass → Monitor extra e inicie o spacedesk. No aplicativo spacedesk Viewer, conecte ao IP <strong id="ipHint"></strong>. Selecione Estender no Windows. Ao terminar, desconecte e encerre pelo PC.</p></details><p role="status" id="layoutStatus"></p>
+  <button type="button" id="propose">Criar ação no dispositivo</button>
+  <p id="instructions"></p>
+  <form id="pair">
+    <input aria-label="Código do PC" inputmode="numeric" autocomplete="one-time-code" required placeholder="Código do PC" maxlength="12">
+    <button>Conectar</button>
+  </form>
+  <button id="forget">Esquecer este PC</button>
+  <label>Microfone do jogo<select id="input"></select></label>
+  <p id="audio"></p>
+  <hr>
+  <label>Perfil<select id="profiles"></select></label>
+  <div class="wrap"><button id="create">Novo</button><button id="rename">Renomear</button><button id="remove">Excluir</button></div>
+  <label>Ativar perfil ao abrir no PC
+    <input id="foreground" placeholder="Nome do programa, ex. obs64.exe" maxlength="100" autocapitalize="off" spellcheck="false">
+  </label>
+  <div class="wrap"><button id="useCurrent">Usar app em foco</button><button id="saveApp">Salvar vínculo</button><button id="unlink">Desvincular</button></div>
+  <p id="linked"></p>
+  <h3>Aparência</h3>
+  <label>Papel de parede<select id="wall"><option value="default">Grafite original</option><option value="sky">Horizonte</option><option value="dusk">Entardecer</option><option value="forest">Floresta</option><option value="photo" disabled>Minha foto</option></select></label>
+<label>Escolher uma foto<input type="file" id="photo" accept="image/png,image/jpeg,image/webp"></label>
+<label>Escurecer fundo<input type="range" id="shade" min="0" max="85"></label>
+<label>Tema<select id="theme"><option value="smoke">Smoke Glass</option><option value="crystal">Crystal Glass</option><option value="prism">Prism Glass</option><option value="ocean">Ocean Glass</option><option value="t0">Nord</option><option value="t1">Mocha</option><option value="t2">Latte</option><option value="t3">Material</option><option value="t4">OLED</option><option value="t5">Papel</option><option value="t6">Terminal</option><option value="t7">Arcade</option><option value="t8">Estúdio</option><option value="t9">Terracota</option></select></label>
+  <label class="check"><input type="checkbox" id="solid">Reduzir transparência</label>
+</dialog>
+<dialog id="editor" aria-label="Editar teclas">
+  <div class="row"><h2>Editar teclas</h2><button class="close" aria-label="Fechar"></button></div>
+  <p>Escolha uma tecla. As setas mudam a ordem do perfil.</p>
+  <div id="order" class="wrap"></div>
+  <form id="keyForm">
+    <label>Ação<select id="action"></select></label>
+    <small>Crie outro perfil em Ajustes para usá-lo como pasta. As macros do PC aparecem após a conexão.</small>
+    <label id="timerLabel" hidden>Tempo em segundos<input id="seconds" type="number" min="1" max="86400" value="60" inputmode="numeric"></label>
+    <label>Nome<input id="name" maxlength="24" required></label>
+    <div class="row"><div id="sample"></div><label>Ícone<select id="category"><option>Básicos</option><option>Criação</option><option>Mídia</option><option>Jogos</option><option>A a Z</option><option>F1 a F24</option></select></label></div>
+    <div id="collection" class="wrap"></div><button type="button" id="pinIcon">Guardar ícone selecionado</button>
+<div id="icons" class="wrap"></div>
+    <label class="logo">Adicionar ícones à coleção (até 32)<input id="logo" multiple type="file" accept="image/png,image/jpeg,image/webp"></label>
+    <div class="row"><button type="button" id="up">← Anterior</button><button type="button" id="down">Próxima →</button><button>Salvar</button></div>
+  </form>
+</dialog>
+<dialog id="request"><div class="row"><h2>Criar ação</h2><button class="close" aria-label="Fechar"></button></div>
+<label>Nome<input id="macroName" maxlength="40" placeholder="Minha ação"></label>
+<p>Um passo por linha. Use ctrl+c, delay:300, text:Olá, enter, playpause ou open:https://…</p>
+<textarea id="steps" rows="5" style="width:100%;font:inherit" placeholder="ctrl+c"></textarea>
+<label>Alternância opcional<textarea id="alternate" rows="2" style="width:100%;font:inherit"></textarea></label>
+<button id="submitMacro">Enviar para aprovação no PC</button></dialog>
+<div id="notice" role="status" hidden></div>
+</body>
+</html>

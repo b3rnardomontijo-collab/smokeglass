@@ -1,0 +1,200 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Smoke Glass | Configurações</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.5 "Segoe UI",sans-serif;color:#f7f8fa;background:#101112;margin:4vh auto;max-width:940px;padding:0 22px}header,section,.row{display:flex;align-items:center;gap:18px;justify-content:space-between}header{margin:20px 0}section,details,#approval{background:linear-gradient(150deg,#26282a,#1a1b1c);border-radius:22px;border:1px solid #ffffff24;margin-bottom:15px;padding:24px}h1,h2,p{margin:0 0 8px}h2,summary{font-size:20px;font-weight:600}p,small{color:#c1c5c8}button,input{font:inherit;padding:10px 16px;border-radius:12px;border:1px solid #ffffff22}input{width:min(100%,360px);background:#101112;color:white}button,summary{cursor:pointer}button{font-weight:600}button+button{background:#2f3236;color:white}svg{width:164px;height:164px;display:block;border-radius:12px}code{display:block;word-break:break-all;font-size:14px;padding:5px 0}strong{font:600 34px monospace;letter-spacing:5px}#approval{position:sticky;top:10px;background:#193829;box-shadow:0 8px 28px #0006}details p{margin:14px 0}a{color:#b7e2ff}@media(max-width:660px){section,header,.row{flex-direction:column;align-items:start}}
+</style>
+<style>
+body{background:#101314;color:#eef2f2;margin:28px auto 72px;font-size:15px;max-width:980px}
+header{margin:0 0 16px}h1{display:flex;align-items:center;gap:12px;font-size:25px;font-weight:600;margin:0}
+header svg{width:30px;height:30px;fill:#9be0cd;color:#9be0cd;border-radius:0}
+nav{display:flex;gap:12px 24px;flex-wrap:wrap;padding-bottom:18px;border-bottom:1px solid #354043;margin-bottom:22px}
+nav a{color:#ccd7d6;text-decoration:none;font-size:14px}nav a:hover,a{color:#a4e2d3}
+section,details,#approval{background:#191e20;border-radius:16px;border-color:#303739;padding:22px;margin-bottom:14px}
+summary{font-size:16px}h2{font-size:20px}p,small{color:#b6c2c2;line-height:1.5;max-width:66ch}p:last-child{margin-bottom:0}
+button,#studio button,button+button{background:#293133;color:#f0f5f4;border:1px solid #41494b;border-radius:9px;font-weight:500}
+button:hover,#studio button:hover{background:#384446}
+#layout,#studio #commit,#yes{background:#a3e5d3;color:#102721;border-color:transparent;font-weight:600}
+#layout:hover,#studio #commit:hover{background:#caf6ea}
+#state{font-size:14px;color:#bad8cf}#renew{color:#ffce89}#approval{z-index:4}
+#studio :is(input,select),input{background:#101415;color:#eef2f2;border:1px solid #424c4e;border-radius:9px}
+#studio details{background:#111617}#studio h3{font-size:16px;margin:22px 0 10px}
+:focus-visible{outline:2px solid #a3e5d3;outline-offset:3px}
+@media(max-width:660px){body{padding:0 12px}section,details{padding:16px}nav{gap:10px 16px}}
+</style><header><h1><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="3"/><rect x="18" y="2" width="12" height="12" rx="3"/><rect x="2" y="18" width="12" height="12" rx="3"/><path d="M18 24h12m-6-6v12" stroke="currentColor" stroke-width="3"/></svg>Smoke Glass</h1><span id="state">Conectando ao serviço…</span></header><nav aria-label="Seções"><a href="#studio">Ações</a><a href="#music">Música</a><a href="#connect">Conectar dispositivo</a><a href="#monitor">Monitor extra</a></nav>
+<section id="workspace"><div><h2>Seu painel</h2><p>Organize as teclas, escolha um tema e edite os perfis.</p></div><button id="layout">Editar painel</button></section>
+<details id="monitor"><summary>Monitor extra</summary><p>Instale o <a href="https://www.spacedesk.net/" target="_blank" rel="noreferrer">spacedesk DRIVER</a> no Windows e o Viewer no Android ou iPad. Use uma rede privada e ative a senha e a criptografia no driver.</p>
+<p>Após instalar, clique em Encerrar monitor para deixar o serviço em modo manual. Para usar, clique em Iniciar monitor, conecte o Viewer ao IP do painel e escolha Win + P → Estender. Ao sair, confirme a solicitação do Windows para parar o serviço iniciado aqui.</p>
+<button data-monitor="start">Iniciar monitor</button> <button data-monitor="stop">Encerrar monitor</button><p id="monitorResult" role="status"></p></details>
+<section id="proposal" hidden style="display:none"><div><h2>Pedido de ação do dispositivo</h2><pre id="steps" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre><button id="inspect">Revisar no editor</button> <button id="dismiss">Recusar</button></div></section>
+<style>
+#studio{display:block}#studio :is(select,input,button){padding:9px 12px;border-radius:10px;min-height:43px;font:inherit;max-width:100%}#studio select{background:#151618;color:white;border:1px solid #ffffff30}#studio button{background:#393b3e;color:#fff;cursor:pointer}#studio button:hover{background:#515458}#studio #commit{background:#fafafa;color:#121315}#studio .line{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;align-items:center}#studio input,#source,#saved{flex:1;min-width:150px;width:auto}#studio hr{border:0;border-top:1px solid #ffffff25;margin:22px 0}#studio small{display:block}#studio h3{margin:18px 0 0}#studio output{color:#abedce}#studio output.bad{color:#ffb9ad}#approval{z-index:10}
+</style>
+<div id="approval" hidden><h2>Você acabou de inserir o código no dispositivo?</h2><p>Autorizar substitui o acesso anterior. Recuse se não reconhece o pedido.</p><button id="yes">Autorizar dispositivo</button> <button id="no">Recusar</button></div><section id="studio">
+<h2>Minhas ações</h2>
+<small>Crie uma ação e associe a uma tecla em Editar painel. Revise os comandos antes de autorizar.</small>
+<div class="line"><select id="saved" aria-label="Ações salvas"></select><button id="newKey">+ Nova ação</button><button id="dropKey">Excluir</button></div>
+<div class="line"><input id="label" placeholder="Nome da tecla" maxlength="40"><select id="preset" aria-label="Modelo"></select></div>
+<h3>Ao tocar</h3><div id="first"></div><button id="addFirst">+ Passo</button>
+<details style="margin:14px 0;padding:12px"><summary style="font-size:16px">Alternar no próximo toque</summary><div id="second"></div><button id="addSecond">+ Passo alternativo</button></details>
+<small>Atalhos e texto vão para a janela em foco. Para OBS, configure a mesma combinação em Configurações → Teclas de atalho. Até 20 passos e 8 segundos de espera por sequência.</small>
+<div class="line"><button id="commit">Salvar ação</button><output id="report" role="status"></output></div>
+<hr>
+<h2>Fonte de música</h2><small>Inicie uma música no PC. Se o modo automático não detectar o Spotifast, escolha Spotifast CLI e salve.</small>
+<div class="line"><select id="source" aria-label="Player"></select><button id="scan">Atualizar lista</button><button id="choose">Salvar fonte</button></div>
+<output id="feedback" role="status"></output><datalist id="programs"></datalist>
+</section>
+<script>
+{
+const el=id=>document.getElementById(id)
+let library=[],current='',loaded=false
+const presets={'Copiar':['ctrl+c'],'Colar':['ctrl+v'],'Recortar':['ctrl+x'],'Desfazer':['ctrl+z'],'Refazer':['ctrl+y'],'Selecionar tudo':['ctrl+a'],'Salvar arquivo':['ctrl+s'],'Nova aba':['ctrl+t'],'Reabrir aba':['ctrl+shift+t'],'Alternar janela':['alt+tab'],'Explorador':['win+e'],'Gerenciador de tarefas':['ctrl+shift+escape'],'Configurações':['win+i'],'Bluetooth':['open:ms-settings:bluetooth'],'Wi-Fi':['open:ms-settings:network-wifi'],'Notificações':['win+n'],'Capturar região':['win+shift+s'],'Gravar Game Bar':['win+alt+r'],'Salvar clipe':['win+alt+g'],'Discord • microfone':['ctrl+shift+m'],'Discord • fone':['ctrl+shift+d'],'Zoom • microfone':['alt+a'],'Zoom • câmera':['alt+v'],'OBS • gravar / parar':['ctrl+shift+f9'],'OBS • trocar cena':['ctrl+shift+f8'],'Premiere • cortar':['ctrl+k'],'Resolve • dividir':['ctrl+b'],'Renderizar':['ctrl+m'],'Importar':['ctrl+i'],'YouTube no PC':['open:https://www.youtube.com/'],'Pesquisa no navegador':['ctrl+l','delay:150','text:Minha pesquisa','enter']}
+
+const kinds={'':'Atalho','media':'Multimídia','open:':'Abrir app, arquivo ou site','close:':'Fechar app','text:':'Digitar texto','delay:':'Esperar (ms)','get:':'Webhook GET'}
+const media={playpause:'Play / pausa',prev:'Anterior',next:'Próxima',stop:'Parar',volumeup:'Volume +',volumedown:'Volume −',mute:'Mudo'}
+function say(msg,bad=false,target='report'){el(target).className=bad?'bad':'';el(target).textContent=msg}
+async function call(op,extra={}){
+ const res=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json','X-Admin':location.hash.slice(1).split(':')[0]},body:JSON.stringify({op,...extra})})
+ if(!res.ok)throw Error('Falha ao gravar ou consultar o PC. Reabra pelo ícone da bandeja.')
+ const data=await res.json();if(data.error)throw Error(data.error);return data
+}
+document.querySelector("nav").onclick=e=>{
+ const link=e.target.closest("a");
+ if(!link)return;
+ e.preventDefault();
+ const section=document.querySelector(link.hash);
+ if(section.tagName==="DETAILS")section.open=true;
+ section.scrollIntoView({block:"start"});
+};
+const monitorButtons=document.querySelectorAll('[data-monitor]')
+for(const button of monitorButtons)button.onclick=async()=>{
+ const status=document.getElementById('monitorResult')
+ monitorButtons.forEach(b=>b.disabled=true)
+ status.textContent='Aguardando o Windows…'
+ try{await call('monitor-'+button.dataset.monitor);status.textContent=button.dataset.monitor==='start'?'Serviço ativo. Conecte o Viewer.':'Serviço parado.'}
+ catch(e){status.textContent=e.message}
+ finally{monitorButtons.forEach(b=>b.disabled=false)}
+}
+function step(group,raw=''){
+ const row=document.createElement('div');row.className='line'
+ const sel=document.createElement('select');sel.setAttribute('aria-label','Tipo de passo')
+ for(const [key,title] of Object.entries(kinds))sel.add(new Option(title,key))
+ const kind=Object.hasOwn(media,raw)?'media':Object.keys(kinds).find(k=>k.endsWith(':')&&raw.startsWith(k))||''
+ sel.value=kind
+ let field
+ function change(value=''){
+ const f=document.createElement(sel.value==='media'?'select':'input')
+ f.setAttribute('aria-label','Valor do passo')
+ if(sel.value==='media'){for(const [id,title] of Object.entries(media))f.add(new Option(title,id))}
+ else{
+ f.placeholder=({'':'ctrl+shift+f8','open:':'Procure no menu Iniciar ou cole caminho completo / HTTPS','close:':'notepad.exe','text:':'Texto a digitar','delay:':'1 a 5000','get:':'https://…'})[sel.value]
+ if(sel.value==='open:')f.setAttribute('list','programs')
+ }
+ if(value)f.value=value
+ if(field)field.replaceWith(f);else row.append(f);field=f
+ }
+ row.append(sel);change(raw.slice(kind==='media'?0:kind.length));sel.onchange=()=>change()
+ for(const [label,fn] of [['↑',()=>{if(row.previousElementSibling)row.previousElementSibling.before(row)}],['↓',()=>{if(row.nextElementSibling)row.nextElementSibling.after(row)}],['×',()=>row.remove()]]){
+ const b=document.createElement('button');b.textContent=label;b.onclick=fn;row.append(b)
+ }
+
+ row.read=()=>{if(!field.value)throw Error('Preencha ou remova o passo vazio.');return (sel.value==='media'?'':sel.value)+field.value}
+ el(group).append(row)
+}
+function edit(item={}){
+ current=item.id||'';el('label').value=item.name||'';el('dropKey').disabled=!current;el('saved').value=current;el('preset').selectedIndex=0
+ el('first').replaceChildren();el('second').replaceChildren()
+ for(const x of item.steps||[''])step('first',x)
+ for(const x of item.alternate||[])step('second',x)
+ el('second').parentElement.open=!!item.alternate?.length;say('')
+}
+function list(){el('saved').replaceChildren(new Option('Nova ação',''),...library.map(x=>new Option(x.name,x.id)))}
+async function store(items,id){
+ if(!loaded)throw Error('A lista ainda não foi carregada.')
+ await call('macros',{items});library=items;list();edit(library.find(x=>x.id===id));say(id?'Salva. Selecione no dispositivo em Editar teclas.':'Ação removida.')
+}
+el('preset').add(new Option('Usar modelo…',''))
+for(const name of Object.keys(presets))el('preset').add(new Option(name,name))
+el('preset').onchange=e=>{const name=e.target.value;if(name)edit({name,steps:presets[name],alternate:name==='OBS • gravar / parar'?['ctrl+shift+f10']:[]})}
+el('newKey').onclick=()=>edit()
+el('saved').onchange=e=>edit(library.find(x=>x.id===e.target.value))
+el('addFirst').onclick=()=>step('first');el('addSecond').onclick=()=>step('second')
+el('dropKey').onclick=()=>{if(confirm('Remover a ação? As teclas associadas ficarão indisponíveis.'))store(library.filter(x=>x.id!==current),'').catch(e=>say(e.message,true))}
+el('commit').onclick=async()=>{
+ try{
+ const name=el('label').value.trim(),id=current||crypto.randomUUID().replaceAll('-','')
+ if(!name)throw Error('Escolha um nome.')
+ const read=g=>Array.from(el(g).children,r=>r.read())
+ const steps=read('first'),alternate=read('second')
+ if(!steps.length)throw Error('Adicione um passo.')
+ const item={id,name,steps};if(alternate.length)item.alternate=alternate
+ await store(current?library.map(x=>x.id===id?item:x):[...library,item],id)
+ }catch(e){say(e.message,true)}
+}
+async function scan(initial){
+ try{
+ const d=await call('read')
+ el('source').replaceChildren(new Option('Automático',''),...Array.from(new Set([...d.list,'Spotifast CLI',d.source].filter(Boolean)),x=>new Option(x,x)))
+ el('source').value=d.source
+ if(initial){library=JSON.parse(d.raw.replace(/^\uFEFF/,''));list();edit();loaded=true}
+ say(d.list.length+' fonte(s) disponível(is)',false,'feedback')
+ }catch(e){say(e.message,true)}
+}
+el('scan').onclick=()=>scan(false)
+el('choose').onclick=()=>call('source',{source:el('source').value}).then(()=>say('Fonte salva. Confira o painel em alguns segundos.',false,'feedback')).catch(e=>say(e.message,true,'feedback'))
+el('layout').onclick=()=>window.open('/index.html#'+location.hash.slice(1).split(':')[0],'_blank','noopener')
+let proposed=null
+async function checkRequest(){
+ try{
+ proposed=await call('proposal')
+ el('proposal').style.display=proposed?'block':'none'
+ el('proposal').hidden=!proposed
+ el('steps').textContent=proposed?JSON.stringify(proposed,null,2):''
+ }catch{}finally{setTimeout(checkRequest,3000)}
+}
+el('dismiss').onclick=async()=>{if(proposed)await call('proposal',{dismiss:proposed.id});el('proposal').style.display='none'}
+el('inspect').onclick=async()=>{if(!proposed||!loaded)return;const copy={...proposed,id:''};await el('dismiss').onclick();edit(copy);say('Confira cada passo antes de salvar.');el('studio').scrollIntoView()}
+checkRequest()
+scan(true)
+call('programs').then(paths=>{for(const path of paths.sort())el('programs').append(new Option(path.split('\\').pop(),path))}).catch(()=>say('Menu Iniciar indisponível. Use o caminho completo.',true))
+}
+</script>
+
+<section id="connect"><div><h2>1. Prepare o dispositivo</h2><p>Conecte o dispositivo à mesma rede privada do PC. Leia o primeiro QR para baixar o certificado local. Confira a impressão SHA-256 nos detalhes antes de instalar.</p><p id="renew" hidden>O certificado mudou. Remova a raiz antiga do Smoke Glass, confira a nova impressão e repita os dois passos.</p><code id="finger"></code><p>Se for diferente, cancele. No Android, procure “Instalar certificado” em Segurança e escolha Certificado de CA. Se não conseguir verificar a impressão, transfira o arquivo SmokeGlass.cer do PC por USB. No iPad, instale o perfil baixado e, em Geral → Sobre → Ajustes de Confiança de Certificado, habilite apenas a raiz Smoke Glass conferida.</p></div><div id="cert"></div></section>
+<section><div><h2>2. Abra o painel no dispositivo</h2><p>Leia o segundo QR no Chrome do Android ou Safari do iPad. Se houver um alerta de certificado, pare e confira o passo anterior.</p><code id="url"></code><p>No Android, use ⋮ → Adicionar à tela inicial → Instalar. No iPad, use Compartilhar → Adicionar à Tela de Início. Abra pelo novo ícone antes de parear.</p></div><div id="panel"></div></section>
+<section><div><h2>3. Toque em Conectar PC</h2><p>Digite o código no dispositivo e confirme o pedido aqui.</p><div class="row"><strong id="code"></strong><small id="until"></small><button id="refresh">Novo código</button></div></div></section>
+<details id="music"><summary>Spotify Premium</summary><p>Para busca, playlists e controle pela API, crie um app no <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noreferrer">Spotify for Developers</a> com Web API e registre o endereço abaixo. Cole somente o Client ID.</p><code>http://127.0.0.1:8789/callback</code><input id="client" placeholder="Client ID" maxlength="32"> <button id="auth">Vincular conta</button><p id="note"></p></details>
+<p>Depois de conectar, pode fechar esta aba. Use o ícone ao lado do relógio do Windows para voltar, pausar ou revogar o acesso.</p>
+<script>
+const $=id=>document.getElementById(id),[token,tab]=location.hash.slice(1).split(':');let nonce=null
+async function api(op){
+ const res=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json','X-Admin':token},body:JSON.stringify({op,nonce,client:op==='spotify'?$('client').value:''})})
+ if(!res.ok)throw Error('Abra o painel pelo ícone na bandeja.')
+ const data=await res.json()
+ if(op==='init'){
+ for(const id of ['cert','panel'])$(id).innerHTML=data[id]
+ $('renew').hidden=!data.renewed
+ $('finger').textContent=data.fingerprint;$('url').textContent=data.url;return
+ }
+ nonce=data.pending
+ $('approval').hidden=!nonce
+ $('state').textContent=data.paused?'Serviço pausado':data.paired?'dispositivo autorizado':'Aguardando dispositivo'
+ $('code').textContent=data.seconds&&!data.paused?data.code:'••••••'
+ $('until').textContent=data.seconds?data.seconds+' s':'Expirado'
+ $('note').textContent=data.note
+}
+async function poll(){try{await api('status')}catch(e){$('state').textContent='Serviço indisponível';$('approval').hidden=true;setTimeout(poll,4000);return}setTimeout(poll,document.hidden?5000:1200)}
+for(const op of ['refresh','yes','no'])$(op).onclick=()=>api(op)
+$('auth').onclick=()=>api('spotify').catch(()=>$('note').textContent='Confira o Client ID de 32 caracteres.')
+async function init(){
+ try{
+   await api('init');
+   poll();
+   if(tab==='spotify'){$('music').open=true;$('music').scrollIntoView()}
+ }catch{
+   $('state').textContent='Reconectando ao PC…';
+   setTimeout(init,4000);
+ }
+}
+init();
+</script></html>
+

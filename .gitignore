@@ -1,0 +1,8 @@
+/target/
+*.exe
+*.cer
+*.key
+*.pem
+.env*
+ip.txt
+Painel-local.html

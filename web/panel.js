@@ -1,0 +1,627 @@
+import {icon,glyphSets,glyphNames} from "./icons.js";
+import {glass} from "./glass.js";
+import {Connection} from "./connection.js";
+import {setupSites} from "./sites.js";
+import {setupPlayer} from "./player.js";
+
+const $ = s => document.querySelector(s);
+const tabs = ["Início","Spotify","YouTube","OnlyFlix","Sites"];
+const base = ["mic","mute","discord","capture","notes","desktop"].map((action,i) => ({
+  name:["Microfone","Fone","Discord","Captura","Notas","Área de trabalho"][i], glyph:5+i, action
+}));
+const songsActions = [
+  {action:"play",name:"Reproduzir Spotify",glyph:15},
+  {action:"pause",name:"Pausar Spotify",glyph:13},
+  {action:"prev",name:"Faixa anterior",glyph:12},
+  {action:"next",name:"Próxima faixa",glyph:14}
+];
+const changesFocus = id => ["discord","notes","desktop"].includes(id) || id.startsWith("custom:");
+let toast;
+function notify(text) {
+  const box = $("#notice");
+  const target = $("dialog[open]") || document.body;
+  target.append(box);
+  box.hidden = false;
+  box.textContent = text;
+  clearTimeout(toast);
+  toast = setTimeout(() => box.hidden = true, 4200);
+}
+function read(key, fallback) {
+  try { return JSON.parse(localStorage.getItem("sg-" + key)) ?? fallback; }
+  catch { return fallback; }
+}
+const desktop=location.hostname==="127.0.0.1" && /^#[a-f0-9]{64}$/.test(location.hash);
+const shared=["profiles","theme","solid","links","onlyflix","library","wallpaper","shade"];
+const dirty=new Set(read("dirty",[]));
+let live=false,busy=false,revision=read("rev",null),deferSync;
+function save(key, data) {
+  if (live && shared.includes(key) && !fits(key,data)) return false;
+  try { localStorage.setItem("sg-" + key, JSON.stringify(data));
+    if(live && shared.includes(key) && location.protocol!=="file:"){
+      dirty.add(key);save("dirty",[...dirty]);
+      clearTimeout(deferSync);deferSync=setTimeout(exchange,250);
+    }
+  }
+  catch { notify("Sem espaço para salvar. Remova uma imagem e tente novamente.");return false }
+  return true;
+}
+
+const prefs = read("profiles", {active:0, profiles:[{name:"Perfil de jogos", keys:base.slice()}]});
+const profile = () => prefs.profiles[prefs.active];
+let state = null, token = read("token",""), page = 0, latency = "";
+// Identificadores estáveis preservam vínculos ao renomear ou excluir um perfil.
+const newId = () => crypto.randomUUID?.() || Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-");
+for (const p of prefs.profiles) p.id ||= newId();
+const historyIds = [];
+const findProfile = id => prefs.profiles.findIndex(p=>p.id===id);
+let lastApp = "";
+function switchProfile(index, remember=false) {
+  if (index < 0 || index === prefs.active) return;
+  if (remember) historyIds.push(profile().id);
+  else historyIds.length=0;
+  prefs.active = index;
+  persist();
+}
+$("#back").onclick = () => {
+  const i = findProfile(historyIds.pop());
+  if (i>=0) prefs.active=i;
+  persist();
+};
+function followApp() {
+  const exe = state?.foreground?.trim().toLowerCase();
+  $("#useCurrent").disabled = !exe;
+  if (!exe || exe===lastApp || $("dialog[open]")) return;
+  lastApp=exe;
+  switchProfile(prefs.profiles.findIndex(p=>p.app===exe));
+}
+$("#useCurrent").onclick = () => $("#foreground").value = state?.foreground || "";
+$("#unlink").onclick = () => { delete profile().app; persist(); };
+$("#saveApp").onclick = () => {
+  const app = $("#foreground").value.trim().toLowerCase();
+  if (!app.endsWith(".exe") || /[/:\\]/.test(app)) return notify("Informe só o nome do programa com .exe.");
+  if (prefs.profiles.some(p=>p!==profile() && p.app===app)) return notify("Esse programa já está ligado a outro perfil.");
+  profile().app=app;
+  persist();
+};
+const theme = $("#theme");
+theme.value = read("theme","smoke");
+document.body.dataset.theme = theme.value;
+theme.onchange=()=>save("theme",document.body.dataset.theme=theme.value);
+
+let ticking;
+function countdown(key) {
+  const n=Math.ceil((key.until-Date.now())/1000);
+  return Math.floor(n/60)+":"+String(n%60).padStart(2,"0");
+}
+function tick() {
+  clearTimeout(ticking);
+  let running=false, changed=false;
+  for (const p of prefs.profiles) for (const key of p.keys) {
+    if (!key.until) continue;
+    if (key.until>Date.now()) running=true;
+    else {
+      delete key.until;
+      notify("Tempo esgotado • "+key.name);
+      changed=true;
+    }
+  }
+  if (changed) save("profiles",prefs);
+  renderKeys();
+  if (running) ticking=setTimeout(tick,1000);
+}
+function drawGlyph(el,n) {
+  el.replaceChildren();
+  if (typeof n==="number") el.innerHTML=icon(n);
+  else if (n.startsWith("data:image/")) {
+    const img=new Image();
+    img.alt="";
+    img.src=n;
+    el.append(img);
+  } else {
+    const keycap=document.createElement("strong");
+    keycap.textContent=n;
+    el.append(keycap);
+  }
+}
+const conn = new Connection({
+  update(next) {
+    const first=!state;
+    state=next; followApp(); sync();
+    if(live && next && (first || dirty.size || next.layoutRev!==revision)) exchange();
+  },
+  revoked() {
+    save("token",token = "");
+    sync();
+    notify("Acesso revogado. Conecte o PC de novo.");
+  }
+});
+const send = (action,value) => conn.send(action,value);
+async function perform(action,value) {
+  const before = performance.now();
+  try {
+    await send(action,value);
+    latency = "Último comando confirmado em " + Math.round(performance.now()-before) + " ms.";
+    if (action === "capture") notify("Captura enviada ao Windows.");
+    syncAudio();
+  } catch (err) { notify(err.message); }
+}
+const showVideo = setupSites({$,read,save,notify,icon});
+const updatePlayer = setupPlayer({$,send,notify,icon,isBusy:()=>conn.pending.size>0});
+const elements = tabs.map((name,i) => {
+  const b = document.createElement("button");
+  b.innerHTML = icon(i) + name;
+  b.onclick = () => navigate(i);
+  $("nav").append(b);
+  return b;
+});
+function navigate(index) {
+  page = index;
+  document.body.dataset.tab = index;
+  elements.forEach((b,i) => {
+    b.classList.toggle("active",i===index);
+    b.setAttribute("aria-current",i===index ? "page" : "false");
+  });
+  $("#deck").hidden = page !== 0;
+  $("#library").hidden = page !== 1;
+  $(".music").hidden = page > 1;
+  $("#video").hidden = ![2,3].includes(page);
+  $("#sites").hidden = page !== 4;
+  $("#mini").hidden = page < 2;
+  $("article").classList.toggle("local",page>1);
+  showVideo(index);
+  updatePlayer(state,page);
+  glass();
+}
+function syncAudio() {
+  const inputs = state?.inputs || [];
+  const input = $("#input");
+  const options = inputs.map(i => new Option(i.name,i.id));
+  if (!inputs.some(i => i.id === state?.micId)) options.unshift(new Option("Escolha uma entrada",""));
+  const signature = JSON.stringify([inputs,state?.micId]);
+  if (input.dataset.signature !== signature) {
+    input.dataset.signature = signature;
+    input.replaceChildren(...options);
+    input.value = state?.micId || "";
+    if (!input.value) input.selectedIndex = 0;
+  }
+  input.disabled = !inputs.length;
+  $("#audio").textContent = state ? "Saída do Windows • " + (state.outputName || "indisponível") + ". " + latency : "";
+}
+function sync() {
+  document.body.classList.toggle("online",!!state);
+  $("#status span").textContent = state ? "PC" : token ? "Sem conexão" : "Conectar PC";
+  $("#pair").hidden = !!token;
+  $("#forget").hidden = !token;
+  $("#instructions").textContent = state ? "PC conectado." : token ? "Tentando reconectar ao PC. Os favoritos continuam disponíveis." : "Digite o código temporário exibido no PC e aprove a conexão no Windows.";
+  syncAudio();
+  if(desktop){
+    $("#status span").textContent="Editor do PC";
+    $("#pair").hidden=$("#forget").hidden=true;
+    $("#instructions").textContent="Clique nas teclas para editar. As alterações são sincronizadas com o dispositivo.";
+  }
+  $("#propose").hidden=desktop||!state;
+  renderKeys();
+  const volume = $("#volume");
+  volume.disabled = state?.volume == null;
+  if (!volume.matches(":active")) {
+    volume.value = state?.volume || 0;
+    $("output").textContent = volume.disabled ? "—" : volume.value + "%";
+    fill(volume);
+  }
+  $("#mute").disabled = state?.muted == null;
+  $("#mute").innerHTML = icon(state?.muted ? 22 : 11);
+  $("#mute").setAttribute("aria-label", state?.muted ? "Restaurar saída" : "Silenciar saída");
+  updatePlayer(state,page);
+}
+function fill(el) {
+  el.style.setProperty("--v", (el.value / (+el.max || 100))*100+"%");
+}
+document.addEventListener("input",e => { if (e.target.type === "range") fill(e.target); });
+$("#volume").oninput = e => $("output").textContent = e.target.value + "%";
+$("#volume").onchange = e => perform("volume", +e.target.value);
+$("#mute").onclick = () => perform("mute");
+$("#input").onchange = e => {
+  if (e.target.value) {
+    if(desktop)layoutPost({op:"input",value:e.target.value}).then(r=>r.json()).then(d=>d.error?notify(d.error):exchange()).catch(()=>notify("Não foi possível alterar o microfone."));
+    else perform("input", e.target.value);
+    e.target.value = state?.micId || "";
+  }
+};
+
+const buttons = base.map(() => {
+  const b = document.createElement("button");
+  $(".keys").append(b);
+  return b;
+});
+function renderKeys() {
+  $("#profile strong").textContent = profile().name;
+  profile().keys.forEach((key, i) => {
+    const {action,name,glyph}=key;
+    const b = buttons[i], [id, value] = action.split(":");
+    const custom=id==="custom" && state?.custom?.find(a=>a.id===value);
+    b.classList.toggle("activated",!!custom?.active);
+    if (custom?.toggle) b.setAttribute("aria-pressed",!!custom.active);
+    else b.removeAttribute("aria-pressed");
+    const muted = id === "mic" ? state?.micMuted : id === "mute" ? state?.muted : false;
+    const reason = id==="timer" ? "" : id==="folder" ? (findProfile(value)<0 ? "Pasta removida" : "") : !state ? "PC desconectado"
+      : id === "mic" && muted == null ? "Escolha a entrada"
+      : id === "mute" && muted == null ? "Sem saída"
+      : id === "discord" && state.discordAvailable === false ? "Não instalado"
+      : id === "custom" && !custom ? "Indisponível"
+      : songsActions.some(a=>a.action===id) && !state.media?.controls?.includes(id) ? "Sem controle" : "";
+    b.disabled = !desktop && !!reason;
+    b.classList.toggle("on", !!muted);
+    const caption = id==="timer" ? (key.until ? countdown(key) : key.seconds+" s") : id==="folder" ? (reason || "Pasta") : muted ? "Silenciado" : reason && state ? reason :
+      custom?.toggle ? (custom.active ? "Ativo · foco" : "Inativo · foco") : changesFocus(action) ? (id === "custom" ? "Pode mudar o foco" : "Muda o foco") : "";
+    b.title = reason || (id === "mic" ? state.micName : caption);
+    if (b.dataset.key !== JSON.stringify([glyph,name,caption,muted])) {
+      b.dataset.key = JSON.stringify([glyph,name,caption,muted]);
+      drawGlyph(b,muted ? (id==="mic"?18:22) : glyph);
+      const span = document.createElement("span");
+      span.textContent = name;
+      b.append(span);
+      if (caption) {
+        const sub = document.createElement("small");
+        sub.textContent = caption;
+        b.append(sub);
+      }
+    }
+    b.onclick = () => {
+      if (id==="folder") return switchProfile(findProfile(value),true);
+      if (id==="timer") {
+        if (key.until) delete key.until;
+        else key.until=Date.now()+key.seconds*1000;
+        save("profiles",prefs);
+        return tick();
+      }
+      perform(id,value);
+    };
+  });
+}
+function persist() {
+  if(!save("profiles",prefs)){
+    Object.assign(prefs,read("profiles",prefs));refreshProfiles();return false;
+  }
+  refreshProfiles();return true;
+}
+function refreshProfiles(){
+  $("#profiles").replaceChildren(...prefs.profiles.map((p,i)=>new Option(p.name,i)));
+  $("#profiles").selectedIndex = prefs.active;
+  $("#back").hidden=!historyIds.length;
+  $("#foreground").value=profile().app || "";
+  $("#linked").textContent=profile().app ? "Ativação automática • "+profile().app : "Ativação manual";
+  $("#unlink").hidden=!profile().app;
+  $("#remove").disabled = prefs.profiles.length===1;
+  renderKeys();
+}
+$("#profiles").onchange = e => { switchProfile(e.target.selectedIndex); };
+$("#create").onclick = () => {
+  const name = prompt("Nome do perfil")?.trim().slice(0,30);
+  if (!name) return;
+  historyIds.length=0;
+  prefs.active = prefs.profiles.push({name,id:newId(),keys:base.slice()}) - 1;
+  persist();
+};
+$("#rename").onclick = () => {
+  const name = prompt("Nome do perfil",profile().name)?.trim().slice(0,30);
+  if (name) { profile().name = name; persist(); }
+};
+$("#remove").onclick = () => {
+  if (!confirm("Excluir o perfil " + profile().name + "?")) return;
+  historyIds.length=0;
+  prefs.profiles.splice(prefs.active,1);
+  prefs.active = 0;
+  persist();
+};
+let selected, glyph, actions;
+function editor(i) {
+  selected = i;
+  const keys = profile().keys;
+  const key = keys[i];
+  $("#order").replaceChildren(...keys.map((k,n)=>{
+    const b = document.createElement("button");
+    b.textContent = k.name;
+    b.setAttribute("aria-pressed", i===n);
+    b.onclick = () => editor(n);
+    return b;
+  }));
+  actions = base.concat(songsActions,(state?.custom || []).map(a=>({action:"custom:"+a.id, name:a.name,glyph:0})));
+  actions.push({action:"timer",name:"Temporizador",glyph:28});
+  for (const p of prefs.profiles) if (p!==profile()) actions.push({action:"folder:"+p.id,name:"Pasta • "+p.name,glyph:27});
+  if (!actions.some(a=>a.action===key.action)) actions.push(key);
+  $("#action").replaceChildren(...actions.map(a=>new Option(a.name + (changesFocus(a.action)?" (foco)":"") , a.action)));
+  $("#action").value = key.action;
+  $("#name").value = key.name;
+  $("#timerLabel").hidden=key.action!=="timer";
+  $("#seconds").disabled=$("#timerLabel").hidden;
+  $("#seconds").value=key.seconds||60;
+  setGlyph(key.glyph,true);
+  $("#up").disabled = !i;
+  $("#down").disabled = i===5;
+}
+let pictureVersion=0;
+const catalog=document.createElement("input");
+catalog.placeholder="Pesquisar em inglês, ex. camera, steam";
+catalog.type="search";
+catalog.hidden=true;
+catalog.setAttribute("aria-label","Pesquisar no Iconify");
+$("#icons").before(catalog);
+for(const [id,label] of [["lucide","Lucide · online"],["simple-icons","Marcas · online"]])$("#category").add(new Option(label,id));
+const collections=new Map();
+async function browse(prefix){
+  const box=$("#icons"),version=++pictureVersion;
+  box.textContent="Carregando catálogo…";
+  try{
+    if(!collections.has(prefix)){
+      const r=await fetch("https://api.iconify.design/collection?prefix="+prefix,{referrerPolicy:"no-referrer"});
+      if(!r.ok)throw Error();
+      const data=await r.json();
+      const names=[...new Set([...(data.uncategorized||[]),...Object.values(data.categories||{}).flat()])].filter(n=>/^[a-z0-9-]+$/.test(n)).sort();
+      if(!names.length)throw Error();
+      collections.set(prefix,names);
+    }
+    if(version!==pictureVersion)return;
+    const query=catalog.value.toLowerCase().replace(/[^a-z0-9]/g,"");
+    const names=collections.get(prefix).filter(n=>n.replaceAll("-","").includes(query));
+    box.textContent=names.length?"":"Nenhum resultado.";
+    let start=0;
+    function more(){
+      for(const name of names.slice(start,start+24)){
+        const b=document.createElement("button"),img=new Image();
+        b.type="button";b.title=name;b.setAttribute("aria-label",name);
+        img.width=32;img.height=32;img.alt=name;img.crossOrigin="anonymous";img.referrerPolicy="no-referrer";
+        img.src="https://api.iconify.design/"+prefix+"/"+name+".svg?color=%23ffffff&height=128";
+        b.append(img);box.append(b);
+        b.onclick=async()=>{
+          try{
+            await img.decode();
+            if(version!==pictureVersion)return;
+            const c=document.createElement("canvas");c.width=c.height=128;
+            c.getContext("2d").drawImage(img,0,0,128,128);
+            glyph=c.toDataURL();drawGlyph($("#sample"),glyph);
+          }catch{notify("Não foi possível baixar este ícone.")}
+        };
+      }
+      start+=24;
+      if(start<names.length){
+        const b=document.createElement("button");b.type="button";b.textContent="Mais";b.onclick=()=>{b.remove();more()};box.append(b);
+      }
+    }
+    more();
+  }catch{if(version===pictureVersion)box.textContent="Catálogo indisponível. Use os ícones locais ou importe uma imagem."}
+}
+catalog.oninput=()=>browse($("#category").value);
+function setGlyph(n,auto=false) {
+  pictureVersion++;
+  glyph=n;
+  const select=$("#category");
+  if (auto) select.selectedIndex=Math.max(0,glyphSets.findIndex(group=>group.includes(n)));
+    catalog.hidden=select.selectedIndex<glyphSets.length;
+    if(!catalog.hidden)return browse(select.value);
+  drawGlyph($("#sample"),n);
+  $("#icons").replaceChildren(...glyphSets[select.selectedIndex].map(i=>{
+    const b=document.createElement("button");
+    b.type="button";
+    drawGlyph(b,i);
+    const label=glyphNames[i] || i;
+    b.title=label;
+    b.setAttribute("aria-label",label);
+    b.setAttribute("aria-pressed",i===n);
+    b.onclick=()=>setGlyph(i);
+    return b;
+  }));
+}
+$("#category").onchange=()=>setGlyph(glyph);
+$("#ipHint").textContent=desktop?"indicado no painel de conexão":location.hostname;
+let collection=read("library",[]);
+function paintCollection(){
+  $("#collection").replaceChildren(...collection.map((src,i)=>{
+    const b=document.createElement("button");b.type="button";drawGlyph(b,src);b.title="Usar ícone "+(i+1);
+    b.onclick=()=>setGlyph(src,true);
+    const del=document.createElement("button");del.type="button";del.textContent="×";del.setAttribute("aria-label","Remover ícone "+(i+1));
+    del.onclick=()=>{collection.splice(i,1);save("library",collection);paintCollection()};
+    const row=document.createElement("span");row.append(b,del);return row;
+  }));
+}
+function pin(src){
+  if(typeof src!=="string"||!src.startsWith("data:image/"))return notify("Escolha uma imagem ou um ícone online.");
+  if(collection.includes(src))return;
+  if(collection.length>=32||src.length>105000)return notify("Limite de 32 imagens de até 100 KB.");
+  if(!save("library",[...collection,src]))return false;
+  collection.push(src);paintCollection();return true;
+}
+paintCollection();$("#pinIcon").onclick=()=>pin(glyph);
+async function imageFile(file,wall){
+ if(!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size>20000000)throw Error("Use PNG, JPEG ou WebP até 20 MB.");
+ const image=new Image(),url=URL.createObjectURL(file);
+ try{
+   image.src=url;await image.decode();
+   const c=document.createElement("canvas");
+   const ratio=Math.min(1,(wall?1440:128)/Math.max(image.naturalWidth,image.naturalHeight));
+   c.width=Math.max(1,Math.round(image.naturalWidth*ratio));c.height=Math.max(1,Math.round(image.naturalHeight*ratio));
+   c.getContext("2d").drawImage(image,0,0,c.width,c.height);
+   const src=c.toDataURL(wall?"image/jpeg":"image/webp",wall?.72:.84);
+   if(src.length>940000)throw Error("Imagem muito grande. Escolha uma foto menor.");
+   return src;
+ }finally{URL.revokeObjectURL(url)}
+}
+$("#logo").onchange=async e=>{
+ const files=Array.from(e.target.files).slice(0,32);e.target.value="";
+ for(const f of files)try{const src=await imageFile(f,false);if(pin(src)===false)break;setGlyph(src,true)}catch(err){notify(err.message)}
+};
+const papers={sky:"linear-gradient(150deg,#242f4a,#5491a5 54%,#dca57f)",forest:"linear-gradient(30deg,#061a18,#236254,#9fa679)",dusk:"linear-gradient(150deg,#271937,#af4545,#eeac55)"};
+function wallpaper(src){
+ const photo=/^data:image\/(jpeg|webp|png);base64,[a-zA-Z0-9+/=]+$/.test(src);
+ $("#wall").value=photo?"photo":src;
+ $("main").style.backgroundImage=photo?'url("'+src+'")':papers[src]||"none";
+ document.body.classList.toggle("paper",photo||!!papers[src]);
+}
+$("#wall").onchange=e=>{wallpaper(e.target.value);save("wallpaper",e.target.value)};
+$("#photo").onchange=async e=>{
+ const f=e.target.files[0];e.target.value="";if(!f)return;
+ try{const src=await imageFile(f,true);if(save("wallpaper",src))wallpaper(src)}catch(err){notify(err.message)}
+};
+$("#shade").value=read("shade",35);
+$("#shade").oninput=()=>document.body.style.setProperty("--shade",$("#shade").value/100);
+$("#shade").onchange=()=>save("shade",Number($("#shade").value));
+$("#shade").oninput();wallpaper(read("wallpaper","default"));
+$("#action").onchange = e => {
+  const a = actions[e.target.selectedIndex];
+  $("#name").value = a.name.replace(/^Pasta • /,"").slice(0,24);
+  $("#timerLabel").hidden=a.action!=="timer";
+  $("#seconds").disabled=$("#timerLabel").hidden;
+  setGlyph(a.glyph,true);
+};
+function commit(delta) {
+  const keys = profile().keys, i = selected + delta;
+  const name = $("#name").value.trim();
+  if (!name) return notify("Informe um nome.");
+  const seconds=+$("#seconds").value;
+  const current=keys[selected];
+  if ($("#action").value==="timer" && !(Number.isInteger(seconds) && seconds>=1 && seconds<=86400))
+    return notify("Use de 1 a 86400 segundos.");
+  keys[selected] = keys[i];
+  keys[i] = {action:$("#action").value, name, glyph, seconds};
+  if(current.until && keys[i].action==="timer" && current.seconds===seconds) keys[i].until=current.until;
+  if(!persist())return;
+  if (delta) editor(i); else $("#editor").close();
+}
+$("#keyForm").onsubmit = e => {e.preventDefault(); commit(0);};
+$("#up").onclick = () => commit(-1);
+$("#down").onclick = () => commit(1);
+$("#edit").onclick = () => {editor(0); $("#editor").showModal();};
+$("#profile").insertAdjacentHTML("beforeend",icon(20));
+$("#settings").innerHTML = icon(19);
+$("#profile").onclick = $("#settings").onclick = $("#status").onclick = () => $("#options").showModal();
+document.querySelectorAll(".close").forEach(b=>{
+  b.innerHTML = icon(21);
+  b.onclick = () => b.closest("dialog").close();
+});
+$("#solid").checked = read("solid",matchMedia("(prefers-reduced-transparency:reduce)").matches);
+document.body.classList.toggle("solid",$("#solid").checked);
+$("#solid").onchange = e => {
+  save("solid",e.target.checked);
+  document.body.classList.toggle("solid",e.target.checked);
+};
+$("#pair").onsubmit = async e => {
+  e.preventDefault();
+  const [input,button] = e.target.elements;
+  button.disabled = true;
+  button.textContent = "Aprove no PC…";
+  try {
+    const res = await fetch("/pair",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:input.value.trim()})});
+    if (!res.ok) throw Error("Verifique o código e confirme no Windows.");
+    token = (await res.json()).token;
+    save("token",token);
+    input.value = "";
+    conn.connect(token);
+  } catch (error) { notify(error.message); }
+  finally { button.disabled=false; button.textContent="Conectar"; }
+};
+$("#forget").onclick = () => {
+  if (confirm("Remover a conexão deste dispositivo? Para revogar o acesso, use também o menu no PC.")) {
+    save("token",token="");
+    conn.stop();
+  }
+};
+
+function time() { $("time").textContent = new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}); }
+time();
+setInterval(time,15000);
+persist();
+tick();
+navigate(0);
+conn.connect(token);
+window.addEventListener("online", () => { if (!conn.ready) conn.connect(token); });
+window.addEventListener("offline", () => conn.stop());
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) conn.stop();
+  else { time(); conn.connect(token); }
+});
+if (!desktop && location.protocol!=="file:" && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(()=>notify("Cache offline indisponível neste navegador."));
+$("#propose").onclick=()=>$("#request").showModal();
+$("#submitMacro").onclick=async()=>{
+  const lines=id=>$(id).value.split(/\r?\n/).filter(s=>s.trim());
+  const proposal={name:$("#macroName").value.trim(),steps:lines("#steps")};
+  if(lines("#alternate").length)proposal.alternate=lines("#alternate");
+  try{
+    const r=await layoutPost({proposal});
+    if(!r.ok)return notify(r.status===409?"Já há uma ação aguardando aprovação.":"Confira o nome e os passos da ação.");
+    $("#request").close();notify("Abra a página do PC, revise e salve a ação.");
+  }catch{notify("Conecte o PC para criar a ação.")}
+};
+function layoutPost(body){
+  return fetch(desktop?"/api":"/layout",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json",[desktop?"X-Admin":"X-Panel"]:desktop?location.hash.slice(1):token},body:JSON.stringify({op:"layout",...body})});
+}
+function fits(key,value){
+  if(key==="shade" || key==="solid" || key==="theme")return true;
+  const data=localData(shared);
+  data[key]=value;
+  if(new TextEncoder().encode(JSON.stringify(data)).length<=3499500)return true;
+  notify("O painel atingiu 3,5 MB. Remova ícones ou escolha um fundo menor.");
+  return false;
+}
+function applyRemote(keys){
+  if(keys.has("profiles")){
+    Object.assign(prefs,read("profiles",prefs));historyIds.length=0;lastApp="";
+    refreshProfiles();tick();
+  }
+  if(keys.has("links"))showVideo.refreshLinks();
+  if(keys.has("onlyflix") && page===3)showVideo(page);
+  if(keys.has("theme"))document.body.dataset.theme=theme.value=read("theme","smoke");
+  if(keys.has("solid"))document.body.classList.toggle("solid",$("#solid").checked=read("solid",false));
+  if(keys.has("wallpaper"))wallpaper(read("wallpaper","default"));
+  if(keys.has("shade")){$("#shade").value=read("shade",35);$("#shade").oninput()}
+  if(keys.has("library")){collection=read("library",[]);paintCollection()}
+}
+function localData(keys){
+  const values={};
+  for(const k of keys){
+    if(!shared.includes(k))continue;
+    const value=read(k,null);
+    if(value!==null)values[k]=value;
+  }
+  return values;
+}
+async function exchange(){
+  if(busy||document.hidden||(!desktop&&(!token||!conn.ready)))return;
+  busy=true;
+  const label=$("#layoutStatus");
+  try{
+    const initial=revision===null;
+    const patch=initial?{}:localData(dirty);
+    const r=await layoutPost({rev:revision,known:revision,patch});
+    if(r.status===409){revision=null;return}
+    if(!r.ok)throw Error("Sincronização indisponível. Confira a conexão e o tamanho das imagens.");
+    const remote=await r.json();
+    if(desktop){state=remote.controls;sync()}
+    if(remote.data){
+      const changed=new Set();
+      if(!desktop && initial)for(const k of Object.keys(localData(shared)))if(!(k in remote.data))dirty.add(k);
+      const updates=Object.entries(remote.data).filter(([k,v])=>shared.includes(k)&&JSON.stringify(read(k,null))!==JSON.stringify(v));
+      if(updates.length&&($("dialog[open]")||document.querySelector("#frame iframe")||document.activeElement?.matches("input,textarea")))return;
+      for(const [k,v] of updates){
+        if(dirty.has(k)&&(!(k in patch)||JSON.stringify(patch[k])!==JSON.stringify(v))){
+          if(confirm("Há alterações nos dois aparelhos em "+k+". Manter a versão deste aparelho?"))continue;
+          dirty.delete(k);
+        }
+        if(initial && !desktop && read("rev",null)===null && read(k,null)!==null && !dirty.has(k) && k==="profiles" && confirm("Manter os perfis existentes neste dispositivo e enviá-los ao PC?")){dirty.add(k);continue}
+        localStorage.setItem("sg-"+k,JSON.stringify(v));changed.add(k);
+      }
+      for(const k of Object.keys(patch))if(JSON.stringify(read(k,null))===JSON.stringify(patch[k]))dirty.delete(k);
+      revision=remote.rev;save("rev",revision);save("dirty",[...dirty]);
+      applyRemote(changed);
+    }
+    label.textContent=dirty.size?"Alterações pendentes":"Sincronizado com o PC";
+  }catch(e){label.textContent=e.message}
+  finally{busy=false}
+}
+if(desktop){
+  $(".keys").addEventListener("click",e=>{
+    const b=e.target.closest("button");if(!b)return;
+    e.stopImmediatePropagation();editor(buttons.indexOf(b));$("#editor").showModal();
+  },true);
+  $(".music").inert=true;$(".volume").inert=true;
+}
+live=true;
+if(desktop){exchange();setInterval(exchange,3000)}

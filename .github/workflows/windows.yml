@@ -1,0 +1,25 @@
+name: Smoke Glass Windows
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/panel.mjs
+      - run: node tests/browser.mjs
+      - run: cargo test --locked
+      - run: cargo build --release --locked --bin SmokeGlass
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SmokeGlass-Windows
+          path: |
+            target/release/SmokeGlass.exe
+            README.md
+            Cargo.lock
+          if-no-files-found: error
