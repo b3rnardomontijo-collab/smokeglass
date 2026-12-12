@@ -1,5 +1,11 @@
 # Smoke Glass v5 • Windows x64, Android e iPad
 
+Controle o Windows pelo celular ou tablet. Personalize atalhos, execute macros e controle a música com o áudio no PC.
+
+**[Baixar a versão beta para Windows x64](https://github.com/b3rnardomontijo-collab/smokeglass/releases/tag/v0.5.0-beta)** · [Notas da versão](releases/v0.5.0-beta.md)
+
+Escolha **SmokeGlass-v5-Windows.zip** na seção Assets. Não é preciso instalar Rust para usar o aplicativo.
+
 Extraia o ZIP e abra SmokeGlass.exe. O programa procura o IPv4 da rede privada a cada início. Se o IP mudar, reinicie. Quando aparecer o aviso de novo certificado, remova a raiz antiga do Smoke Glass no dispositivo, confira a nova impressão e repita a instalação e o pareamento. Nenhum endereço pessoal vem no pacote.
 
 No Android, use o Chrome. Confira a impressão do certificado no PC antes de instalar a CA local em Segurança. Se necessário, transfira SmokeGlass.cer por USB. Abra o segundo QR, adicione à tela inicial e faça o pareamento. Remova a CA nas configurações de segurança ao desinstalar.
