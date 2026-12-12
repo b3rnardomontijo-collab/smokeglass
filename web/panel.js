@@ -755,7 +755,29 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) conn.stop();
   else { time(); conn.connect(token); }
 });
-if (!desktop && location.protocol!=="file:" && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(()=>notify("Cache offline indisponível neste navegador."));
+if (!desktop && location.protocol!=="file:") {
+  const reload=$("#refreshPanel");
+  reload.hidden=false;
+  const worker=navigator.serviceWorker;
+  if(worker){
+    worker.register("/sw.js",{updateViaCache:"none"}).catch(()=>notify("Cache offline indisponível neste navegador."));
+    document.addEventListener("visibilitychange",async()=>{
+      if(!document.hidden)try{await (await worker.getRegistration())?.update()}catch{}
+    });
+  }
+  reload.onclick=async()=>{
+    reload.disabled=true;
+    try{
+      const res=await fetch("/index.html?check=1",{cache:"no-store"});
+      if(!res.ok)throw Error();
+      if(worker)try{await (await worker.getRegistration())?.update()}catch{}
+      location.reload();
+    }catch{
+      reload.disabled=false;
+      $("#layoutStatus").textContent="Confira a conexão com o PC e tente de novo.";
+    }
+  };
+}
 $("#propose").onclick=()=>$("#request").showModal();
 $("#submitMacro").onclick=async()=>{
   const lines=id=>$(id).value.split(/\r?\n/).filter(s=>s.trim());
@@ -816,7 +838,10 @@ async function exchange(){
       const changed=new Set();
       if(!desktop && initial)for (const k of Object.keys(localData(shared)))if(!(k in remote.data))dirty.add(k);
       const updates=Object.entries(remote.data).filter(([k,v])=>shared.includes(k)&&JSON.stringify(read(k,null))!==JSON.stringify(v));
-      if(updates.length&&($("dialog[open]")||document.querySelector("#frame iframe")||document.activeElement?.matches("input,textarea")))return;
+      if(updates.length&&($("dialog[open]")||document.querySelector("#frame iframe")||document.activeElement?.matches("input,textarea"))){
+        label.textContent="Há mudanças no PC. Feche a janela de edição ou o vídeo para recebê-las.";
+        return;
+      }
       for(const [k,v] of updates){
         if(dirty.has(k)&&(!(k in patch)||JSON.stringify(patch[k])!==JSON.stringify(v))){
           if(confirm("Há alterações nos dois aparelhos em "+k+". Manter a versão deste aparelho?"))continue;
@@ -840,5 +865,8 @@ if(desktop){
   },true);
   $(".music").inert=true;$(".volume").inert=true;
 }
+document.querySelectorAll("dialog").forEach(dialog=>dialog.addEventListener("close",()=>{
+  if(!document.querySelector("dialog[open]"))exchange();
+}));
 live=true;
 if(desktop){exchange();setInterval(exchange,3000)}

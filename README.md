@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/b3rnardomontijo-collab/smokeglass/releases/download/v0.7.1-beta/SmokeGlass-v7.1-Windows.zip"><img src="https://img.shields.io/badge/Baixar_para_Windows_x64-0.7.1_beta-9FE6D1?style=for-the-badge&labelColor=173634" alt="Baixar Smoke Glass v0.7.1 beta para Windows x64" /></a>
+  <a href="https://github.com/b3rnardomontijo-collab/smokeglass/releases/download/v0.7.2-beta/SmokeGlass-v7.2-Windows.zip"><img src="https://img.shields.io/badge/Baixar_para_Windows_x64-0.7.2_beta-9FE6D1?style=for-the-badge&labelColor=173634" alt="Baixar Smoke Glass v0.7.2 beta para Windows x64" /></a>
 </p>
 
 <p align="center">
@@ -23,17 +23,17 @@ Silencie o microfone, grave uma partida ou pule uma música sem sair do jogo. O 
 O serviço em Rust roda na bandeja do Windows. O painel abre no navegador do dispositivo pela rede local. Você pode editar as teclas em qualquer uma das telas.
 
 <a id="instalar"></a>
-**[Novidades da v7](releases/v0.7.1-beta.md)** · Spotify Connect, player ampliado, playlists e seleção de aplicativos.
+**[Novidades da v7](releases/v0.7.2-beta.md)** · Spotify Connect, player ampliado, playlists e seleção de aplicativos.
 
 ## Comece pelo PC
 
-1. **[Baixe o ZIP para Windows x64](https://github.com/b3rnardomontijo-collab/smokeglass/releases/download/v0.7.1-beta/SmokeGlass-v7.1-Windows.zip)** e extraia a pasta inteira. Abra `SmokeGlass.exe`. Você só precisa do Rust se quiser compilar o projeto.
+1. **[Baixe o ZIP para Windows x64](https://github.com/b3rnardomontijo-collab/smokeglass/releases/download/v0.7.2-beta/SmokeGlass-v7.2-Windows.zip)** e extraia a pasta inteira. Abra `SmokeGlass.exe`. Você só precisa do Rust se quiser compilar o projeto.
 2. **Conecte os aparelhos à mesma rede privada.** Leia o primeiro QR para obter o certificado local. Compare a impressão SHA-256 completa com a exibida no PC antes de instalar. Se ela não coincidir, pare.
 3. **Leia o segundo QR** no Chrome do Android ou no Safari do iPad. Adicione o painel à tela inicial, abra pelo ícone e toque em **Conectar PC**.
 4. **Digite o código e confirme no Windows.** Para testar, ajuste o volume pelo celular.
 
 > [!NOTE]
-> Esta é uma beta pública. O executável ainda não tem assinatura digital. O [arquivo de verificação SHA-256](https://github.com/b3rnardomontijo-collab/smokeglass/releases/download/v0.7.1-beta/SHA256SUMS.txt) permite conferir o ZIP. A integração com Spotifast e a segunda tela ainda precisam de validação em aparelhos físicos.
+> Esta é uma beta pública. O executável ainda não tem assinatura digital. O [arquivo de verificação SHA-256](https://github.com/b3rnardomontijo-collab/smokeglass/releases/download/v0.7.2-beta/SHA256SUMS.txt) permite conferir o ZIP. A integração com Spotifast e a segunda tela ainda precisam de validação em aparelhos físicos.
 
 <a id="personalizar"></a>
 ## Um painel para cada aplicativo
@@ -190,4 +190,4 @@ Desmarque Iniciar com o Windows, revogue o iPad e escolha Sair na bandeja. No iP
 
 [Relate um problema](https://github.com/b3rnardomontijo-collab/smokeglass/issues/new) com a versão do Windows, o aparelho, o navegador e os passos para reproduzir a falha. Oculte códigos de pareamento, QR codes, endereços locais e credenciais das capturas.
 
-[Licença MIT](LICENSE) · [Notas da versão](releases/v0.7.1-beta.md)
+[Licença MIT](LICENSE) · [Notas da versão](releases/v0.7.2-beta.md)

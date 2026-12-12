@@ -68,7 +68,7 @@ test("cache offline contém somente os arquivos da interface e não intercepta c
   const origin = "https://painel.local";
   const context = {
     URL,
-    self:{location:{origin}, addEventListener(name, handler){ listeners[name] = handler; }},
+    self:{skipWaiting:async()=>{context.waitSkipped=true},location:{origin}, addEventListener(name, handler){ listeners[name] = handler; }},
     caches:{open:async () => ({
       async addAll(paths) {
         for (const path of paths) {
@@ -83,6 +83,7 @@ test("cache offline contém somente os arquivos da interface e não intercepta c
   let pending;
   listeners.install({waitUntil:job => pending = job});
   await pending;
+  assert.equal(context.waitSkipped,true);
   function request(url,method="GET") {
     let response;
     listeners.fetch({request:{url,method}, respondWith:job => response = job});
@@ -90,6 +91,11 @@ test("cache offline contém somente os arquivos da interface e não intercepta c
   }
   assert.match(String(await request(origin+"/")), /<title>Smoke Glass/);
   assert.match(String(await request(origin+"/panel.js")), /new Connection/);
+  context.fetch=async(req,options)=>{
+    assert.equal(options.cache,"no-store");
+    return "nova versão do PC";
+  };
+  for(const path of ["/","/panel.js","/icons.js","/style.css"])assert.equal(await request(origin+path),"nova versão do PC");
   for (const path of ["/pair","/ws","/index.html?secret=123"]) assert.equal(request(origin+path), undefined);
   assert.equal(request(origin+"/","POST"),undefined);
   assert.equal(request("https://example.org/"),undefined);

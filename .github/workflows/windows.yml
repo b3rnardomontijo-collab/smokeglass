@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['releases/v0.7.1-beta.md', '.github/workflows/windows.yml']
+    paths: ['releases/v0.7.2-beta.md', '.github/workflows/windows.yml']
 permissions:
   contents: read
 jobs:
@@ -25,14 +25,14 @@ jobs:
           New-Item -ItemType Directory -Path dist/scripts -Force
           Copy-Item target/release/SmokeGlass.exe,README.md dist
           Copy-Item scripts/measure.ps1 dist/scripts
-          Compress-Archive -Path dist/* -DestinationPath SmokeGlass-v7.1-Windows.zip
-          $hash = (Get-FileHash SmokeGlass-v7.1-Windows.zip -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$hash  SmokeGlass-v7.1-Windows.zip" | Set-Content SHA256SUMS.txt -Encoding ascii
+          Compress-Archive -Path dist/* -DestinationPath SmokeGlass-v7.2-Windows.zip
+          $hash = (Get-FileHash SmokeGlass-v7.2-Windows.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  SmokeGlass-v7.2-Windows.zip" | Set-Content SHA256SUMS.txt -Encoding ascii
       - uses: actions/upload-artifact@v4
         with:
           name: SmokeGlass-Windows
           path: |
-            SmokeGlass-v7.1-Windows.zip
+            SmokeGlass-v7.2-Windows.zip
             SHA256SUMS.txt
           if-no-files-found: error
   publish:
@@ -53,5 +53,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           sha256sum --check SHA256SUMS.txt
-          if gh release view v0.7.1-beta >/dev/null 2>&1; then exit 0; fi
-          gh release create v0.7.1-beta SmokeGlass-v7.1-Windows.zip SHA256SUMS.txt --target "$GITHUB_SHA" --prerelease --title "Smoke Glass v0.7.1 — Public Beta" --notes-file releases/v0.7.1-beta.md
+          if gh release view v0.7.2-beta >/dev/null 2>&1; then exit 0; fi
+          gh release create v0.7.2-beta SmokeGlass-v7.2-Windows.zip SHA256SUMS.txt --target "$GITHUB_SHA" --prerelease --title "Smoke Glass v0.7.2 — Public Beta" --notes-file releases/v0.7.2-beta.md
