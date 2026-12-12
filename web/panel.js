@@ -760,7 +760,7 @@ if (!desktop && location.protocol!=="file:") {
   reload.hidden=false;
   const worker=navigator.serviceWorker;
   if(worker){
-    worker.register("/sw.js",{updateViaCache:"none"}).catch(()=>notify("Cache offline indisponível neste navegador."));
+    worker.register("/sw.js?v=0.7.2",{updateViaCache:"none"}).catch(()=>notify("Cache offline indisponível neste navegador."));
     document.addEventListener("visibilitychange",async()=>{
       if(!document.hidden)try{await (await worker.getRegistration())?.update()}catch{}
     });
