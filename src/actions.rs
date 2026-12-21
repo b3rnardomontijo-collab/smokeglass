@@ -7,6 +7,8 @@ use std::collections::HashSet;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::Mutex;
+#[cfg(windows)]
+use std::os::windows::process::CommandExt;
 
 static CONTROLS: Mutex<()> = Mutex::new(());
 const DENIED: &str = "Ação ou valor não autorizado.";
@@ -254,6 +256,12 @@ pub fn run_checked(action: &str, value: &Value, allowed: impl Fn() -> bool) -> R
                 .ok_or(DENIED)?;
             audio::run(audio::Action::Volume((amount / 100.0) as f32))
         }
+        "text" => {
+            let text = value.as_str().filter(|s| !s.is_empty() && s.chars().count() <= 1024).ok_or(DENIED)?;
+            type_text(text)
+        }
+        "pointer" => pointer(value),
+        "brightness" => brightness(value),
         "input" => audio::run(audio::Action::Select(value.as_str().ok_or(DENIED)?)),
         "custom" => {
             let id = value.as_str().ok_or(DENIED)?;
@@ -282,6 +290,51 @@ pub fn run_checked(action: &str, value: &Value, allowed: impl Fn() -> bool) -> R
         _ => Err(DENIED.into()),
     }
 }
+
+#[cfg(windows)]
+fn pointer(value: &Value) -> Result<(), String> {
+    use windows::Win32::UI::{Input::KeyboardAndMouse::*, WindowsAndMessaging::{GetCursorPos, GetSystemMetrics, SetCursorPos, SM_CXSCREEN, SM_CYSCREEN}};
+    let dx=value["dx"].as_i64().filter(|n|(-240..=240).contains(n)).ok_or(DENIED)? as i32;
+    let dy=value["dy"].as_i64().filter(|n|(-240..=240).contains(n)).ok_or(DENIED)? as i32;
+    let button=value["button"].as_str().unwrap_or("");
+    if !matches!(button,""|"left"|"right"|"double") { return Err(DENIED.into()); }
+    unsafe {
+        let mut point=windows::Win32::Foundation::POINT::default();
+        GetCursorPos(&mut point).map_err(|_| "Não foi possível ler o cursor.")?;
+        let x=(point.x+dx).clamp(0,GetSystemMetrics(SM_CXSCREEN)-1);
+        let y=(point.y+dy).clamp(0,GetSystemMetrics(SM_CYSCREEN)-1);
+        SetCursorPos(x,y).map_err(|_| "Não foi possível mover o cursor.")?;
+        if !button.is_empty() {
+            let (down,up)=if button=="right" {(MOUSEEVENTF_RIGHTDOWN,MOUSEEVENTF_RIGHTUP)} else {(MOUSEEVENTF_LEFTDOWN,MOUSEEVENTF_LEFTUP)};
+            let events=[down,up];
+            for flags in events {
+                let input=INPUT{r#type:INPUT_MOUSE,Anonymous:INPUT_0{mi:MOUSEINPUT{dwFlags:flags,..Default::default()}}};
+                if SendInput(&[input],std::mem::size_of::<INPUT>() as i32)!=1 { return Err("O Windows bloqueou o clique.".into()); }
+            }
+            if button=="double" {
+                for flags in [MOUSEEVENTF_LEFTDOWN,MOUSEEVENTF_LEFTUP] {
+                    let input=INPUT{r#type:INPUT_MOUSE,Anonymous:INPUT_0{mi:MOUSEINPUT{dwFlags:flags,..Default::default()}}};
+                    SendInput(&[input],std::mem::size_of::<INPUT>() as i32);
+                }
+            }
+        }
+    }
+    Ok(())
+}
+#[cfg(not(windows))]
+fn pointer(_: &Value) -> Result<(), String> { Err("Recurso exclusivo do Windows.".into()) }
+
+#[cfg(windows)]
+fn brightness(value: &Value) -> Result<(), String> {
+    let amount=value.as_u64().filter(|n|*n<=100).ok_or(DENIED)?;
+    let script=format!("$b=Get-WmiObject -Namespace root/WMI -Class WmiMonitorBrightnessMethods -ErrorAction Stop; if (!$b) {{ exit 3 }}; foreach($m in $b) {{ $m.WmiSetBrightness(1,{amount}) }}");
+    let encoded=base64::Engine::encode(&base64::engine::general_purpose::STANDARD,script.encode_utf16().flat_map(u16::to_le_bytes).collect::<Vec<_>>());
+    let path=std::path::PathBuf::from(std::env::var_os("SystemRoot").ok_or("Windows indisponível")?).join(r"System32\WindowsPowerShell\v1.0\powershell.exe");
+    let out=std::process::Command::new(path).args(["-NoProfile","-NonInteractive","-EncodedCommand",&encoded]).creation_flags(0x08000000).output().map_err(|_|"Não foi possível alterar o brilho.")?;
+    if out.status.success(){Ok(())}else{Err("O brilho não está disponível neste monitor.".into())}
+}
+#[cfg(not(windows))]
+fn brightness(_: &Value) -> Result<(), String> { Err("Recurso exclusivo do Windows.".into()) }
 
 #[cfg(windows)]
 mod desktop {

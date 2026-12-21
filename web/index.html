@@ -69,6 +69,18 @@
       <button id="cancelEdit" hidden>Cancelar edição</button>
       <div id="links"></div>
     </section>
+    <section id="tools" class="pane scroll" hidden>
+      <div class="row"><h2>Ferramentas do PC</h2><span id="toolStatus"></span></div>
+      <label>Brilho do monitor<input type="range" id="brightness" min="0" max="100" value="50" aria-label="Brilho do monitor"></label>
+      <h3>Touchpad</h3>
+      <div id="touchpad" aria-label="Touchpad remoto" role="application"><span>Mova para controlar o cursor<br>Toque para clicar</span></div>
+      <div class="wrap"><button id="leftClick">Clique esquerdo</button><button id="rightClick">Clique direito</button></div>
+      <h3>Clipboard e teclado</h3>
+      <form id="sendText"><textarea id="clipboardText" rows="3" maxlength="1024" placeholder="Digite ou cole um texto para enviar ao PC"></textarea><button>Enviar texto</button><button type="button" id="readClipboard">Ler clipboard do celular</button></form>
+      <div id="clipHistory" class="wrap"></div>
+      <h3>Assinatura</h3><canvas id="signature" aria-label="Área para desenhar a assinatura"></canvas>
+      <div class="wrap"><button id="clearSignature">Limpar</button><button id="saveSignature">Salvar PNG</button></div>
+    </section>
     <div id="mini" class="pane row" hidden><button id="miniTitle" aria-label="Abrir player"><span></span></button><div class="controls"></div></div>
   </article>
   <nav class="pane" aria-label="Painel"></nav>
@@ -86,6 +98,10 @@
     <input aria-label="Código do PC" inputmode="numeric" autocomplete="one-time-code" required placeholder="Código do PC" maxlength="12">
     <button>Conectar</button>
   </form>
+  <h3>Computadores salvos</h3>
+  <p>Adicione o IPv4 privado exibido pelo SmokeGlass no outro PC. O aparelho precisa confiar no certificado desse computador.</p>
+  <form id="addPc"><input id="pcAddress" inputmode="decimal" placeholder="192.168.1.20" aria-label="Endereço IPv4 do PC"><button>Salvar PC</button></form>
+  <div id="pcList" class="wrap"></div>
   <button id="forget">Esquecer este PC</button>
   <label>Microfone do jogo<select id="input"></select></label>
   <p id="audio"></p>

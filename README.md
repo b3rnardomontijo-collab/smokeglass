@@ -46,6 +46,10 @@ Vincule um perfil ao jogo e outro ao editor de vídeo. Quando a janela em foco m
 
 Em **Ajustes → Aparência**, escolha entre 14 temas, carregue uma foto e regule o escurecimento do fundo. Em **Editar teclas**, importe ícones PNG, JPEG ou WebP.
 
+### Ferramentas móveis
+
+A aba **Ferramentas** inclui touchpad remoto com clique esquerdo/direito, ajuste de brilho em monitores compatíveis, envio de texto do clipboard do celular ao campo em foco no PC e histórico local de oito textos. A assinatura pode ser desenhada no celular e salva como PNG. Em **Ajustes → Computadores salvos**, informe o IPv4 privado de outro SmokeGlass para abrir o painel desse PC; cada host precisa ter seu certificado confiável e ser pareado separadamente.
+
 <sub>Capturas da interface da v5 com dados de demonstração. A faixa, a capa do álbum e o estado da conexão são ilustrativos.</sub>
 
 <a id="editor"></a>
