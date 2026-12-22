@@ -873,29 +873,44 @@ if(desktop){
   $(".music").inert=true;$(".volume").inert=true;
 }
 
-// Remote PC tools: pointer gestures are sent as bounded relative movements.
+// Keep one pointer command in flight and combine movement until the host replies.
 const pad=$("#touchpad");
-let pointer=null, moved=false, sentAt=0;
+let pointer=null, moved=false, pointerX=0, pointerY=0, pointerClick="", pointerBusy=false;
+async function flushPointer(){
+  if(pointerBusy||!state)return;
+  pointerBusy=true;
+  try{
+    while(state&&(pointerX||pointerY||pointerClick)){
+      const dx=Math.max(-240,Math.min(240,pointerX)),dy=Math.max(-240,Math.min(240,pointerY));
+      pointerX-=dx;pointerY-=dy;
+      const button=pointerX===0&&pointerY===0?pointerClick:"";
+      if(button)pointerClick="";
+      await send("pointer",{dx,dy,button});
+    }
+  }catch(e){pointerX=pointerY=0;pointerClick="";notify(e.message)}
+  finally{pointerBusy=false;if(state&&(pointerX||pointerY||pointerClick))flushPointer()}
+}
+function queuePointer(dx,dy,button=""){pointerX=Math.max(-1200,Math.min(1200,pointerX+dx));pointerY=Math.max(-1200,Math.min(1200,pointerY+dy));if(button)pointerClick=button;flushPointer()}
 pad.addEventListener("pointerdown",e=>{if(!state)return;pad.setPointerCapture(e.pointerId);pointer={x:e.clientX,y:e.clientY,id:e.pointerId};moved=false;});
 pad.addEventListener("pointermove",e=>{
   if(!pointer||e.pointerId!==pointer.id)return;
   const dx=Math.round((e.clientX-pointer.x)*1.45),dy=Math.round((e.clientY-pointer.y)*1.45);
   pointer={...pointer,x:e.clientX,y:e.clientY};
-  if(Math.abs(dx)+Math.abs(dy)>0){moved=true;const now=performance.now();if(now-sentAt>25){sentAt=now;send("pointer",{dx:Math.max(-240,Math.min(240,dx)),dy:Math.max(-240,Math.min(240,dy)),button:""}).catch(()=>{});}}
+  if(Math.abs(dx)+Math.abs(dy)>0){moved=true;queuePointer(dx,dy)}
 });
-pad.addEventListener("pointerup",e=>{if(!pointer||e.pointerId!==pointer.id)return;if(!moved)send("pointer",{dx:0,dy:0,button:"left"}).catch(err=>notify(err.message));pointer=null;});
-$("#leftClick").onclick=()=>send("pointer",{dx:0,dy:0,button:"left"}).catch(e=>notify(e.message));
-$("#rightClick").onclick=()=>send("pointer",{dx:0,dy:0,button:"right"}).catch(e=>notify(e.message));
+pad.addEventListener("pointerup",e=>{if(!pointer||e.pointerId!==pointer.id)return;if(!moved)queuePointer(0,0,"left");pointer=null;});
+$("#leftClick").onclick=()=>queuePointer(0,0,"left");
+$("#rightClick").onclick=()=>queuePointer(0,0,"right");
 $("#brightness").onchange=e=>send("brightness",+e.target.value).then(()=>notify("Brilho ajustado.")).catch(err=>notify(err.message));
 let clips=read("clipHistory",[]);
 function paintClips(){const box=$("#clipHistory");box.replaceChildren();for(const value of clips){const b=document.createElement("button");b.textContent=value.slice(0,48);b.title=value;b.onclick=()=>{$("#clipboardText").value=value};box.append(b)}}
 paintClips();
 $("#readClipboard").onclick=async()=>{try{const value=await navigator.clipboard.readText();if(!value)return notify("O clipboard do celular está vazio.");$("#clipboardText").value=value}catch{notify("Permita acesso ao clipboard do celular ou cole o texto no campo.")}};
 $("#sendText").onsubmit=e=>{e.preventDefault();const value=$("#clipboardText").value;if(!value.trim())return;send("text",value).then(()=>{clips=[value,...clips.filter(x=>x!==value)].slice(0,8);save("clipHistory",clips);paintClips();notify("Texto enviado ao PC.")}).catch(err=>notify(err.message));};
-const signature=$("#signature"),ctx=signature.getContext("2d");
-function sizeSignature(){const r=signature.getBoundingClientRect(),d=window.devicePixelRatio||1;signature.width=Math.round(r.width*d);signature.height=Math.round(r.height*d);ctx.setTransform(d,0,0,d,0,0);ctx.strokeStyle="#f5f5f5";ctx.lineWidth=3;ctx.lineCap="round";ctx.lineJoin="round"}
-let signing=false;signature.addEventListener("pointerdown",e=>{signing=true;signature.setPointerCapture(e.pointerId);const r=signature.getBoundingClientRect();ctx.beginPath();ctx.moveTo(e.clientX-r.left,e.clientY-r.top)});signature.addEventListener("pointermove",e=>{if(!signing)return;const r=signature.getBoundingClientRect();ctx.lineTo(e.clientX-r.left,e.clientY-r.top);ctx.stroke()});signature.addEventListener("pointerup",()=>signing=false);
-$("#clearSignature").onclick=()=>{ctx.clearRect(0,0,signature.width,signature.height)};
+const signature=$("#signature"),signatureCtx=signature.getContext("2d");
+function sizeSignature(){const r=signature.getBoundingClientRect(),d=window.devicePixelRatio||1;signature.width=Math.round(r.width*d);signature.height=Math.round(r.height*d);signatureCtx.setTransform(d,0,0,d,0,0);signatureCtx.strokeStyle="#f5f5f5";signatureCtx.lineWidth=3;signatureCtx.lineCap="round";signatureCtx.lineJoin="round"}
+let signing=false;signature.addEventListener("pointerdown",e=>{signing=true;signature.setPointerCapture(e.pointerId);const r=signature.getBoundingClientRect();signatureCtx.beginPath();signatureCtx.moveTo(e.clientX-r.left,e.clientY-r.top)});signature.addEventListener("pointermove",e=>{if(!signing)return;const r=signature.getBoundingClientRect();signatureCtx.lineTo(e.clientX-r.left,e.clientY-r.top);signatureCtx.stroke()});signature.addEventListener("pointerup",()=>signing=false);
+$("#clearSignature").onclick=()=>{signatureCtx.clearRect(0,0,signature.width,signature.height)};
 $("#saveSignature").onclick=()=>{const a=document.createElement("a");a.download="assinatura-smokeglass.png";a.href=signature.toDataURL("image/png");a.click()};
 sizeSignature();window.addEventListener("resize",sizeSignature);
 document.querySelectorAll("dialog").forEach(dialog=>dialog.addEventListener("close",()=>{
