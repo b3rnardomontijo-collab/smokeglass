@@ -122,7 +122,7 @@ Para criar uma ação no iPad, use Ajustes → Criar ação no dispositivo. Info
 <summary><strong>Primeira vez no PC</strong></summary>
 
 1. Extraia o ZIP em uma pasta nova. O executável não requer Rust instalado.
-2. Abra **SmokeGlass.exe** sem privilégios de administrador. Se o Windows solicitar acesso de rede, limite-o ao perfil privado da sua casa. Não abra portas no roteador. PC e iPad precisam se comunicar na mesma rede doméstica. O aplicativo requer IPv4 privado e uma rede classificada como privada pelo Windows.
+2. Abra **SmokeGlass.exe** sem privilégios de administrador. Se o Windows solicitar acesso de rede, limite-o ao perfil privado da sua casa. Não abra portas no roteador. PC e iPad precisam se comunicar na mesma rede doméstica. O aplicativo requer um IPv4 privado ativo; perfis privados e autenticados por domínio têm prioridade, com fallback para outro adaptador ativo que tenha IPv4 privado.
 3. A página de configuração abre no PC. Se fechar, use o ícone do Smoke Glass perto do relógio. Marque a inicialização automática apenas se quiser e deixe o executável no mesmo lugar.
 4. Após configurar, feche a aba do PC. O serviço continua na bandeja. Spotify para Windows precisa ficar aberto para tocar no fone.
 

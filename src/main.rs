@@ -82,14 +82,15 @@ fn address_tracks_pc() {
     assert!(select_ip("169.254.1.1\n8.8.8.8", "").is_none());
 }
 fn private_address() -> AppResult<Ipv4Addr> {
-    // Only use an address attached to a Windows network marked Private.
+    // Rank trusted Windows network profiles first, then fall back to any active
+    // interface. select_ip still rejects addresses outside RFC 1918 ranges.
     let path = PathBuf::from(env::var_os("SystemRoot").ok_or("Windows indisponível")?)
         .join(r"System32\WindowsPowerShell\v1.0\powershell.exe");
     let output=Command::new(path).creation_flags(0x08000000).args(["-NoProfile","-NonInteractive","-Command",
- r#"$ids=@(Get-NetConnectionProfile -NetworkCategory Private | Select-Object -ExpandProperty InterfaceIndex); Get-NetIPConfiguration | Where-Object {$ids -contains $_.InterfaceIndex -and $_.NetAdapter.Status -eq 'Up'} | Sort-Object @{Expression={if ($_.IPv4DefaultGateway){0}else{1}}},@{Expression={if ($_.NetAdapter.HardwareInterface){0}else{1}}},@{Expression={$_.NetIPv4Interface.InterfaceMetric}} | ForEach-Object { $_.IPv4Address.IPAddress }"#]).output()?;
+ r#"$ids=@(Get-NetConnectionProfile -ErrorAction SilentlyContinue | Where-Object {$_.NetworkCategory -in @('Private','DomainAuthenticated')} | Select-Object -ExpandProperty InterfaceIndex); Get-NetIPConfiguration | Where-Object {$_.NetAdapter.Status -eq 'Up'} | Sort-Object @{Expression={if ($ids -contains $_.InterfaceIndex){0}else{1}}},@{Expression={if ($_.IPv4DefaultGateway){0}else{1}}},@{Expression={if ($_.NetAdapter.HardwareInterface){0}else{1}}},@{Expression={$_.NetIPv4Interface.InterfaceMetric}} | ForEach-Object { $_.IPv4Address.IPAddress }"#]).output()?;
     let preferred = fs::read_to_string(data_dir().join("ip.txt")).unwrap_or_default();
     select_ip(&String::from_utf8_lossy(&output.stdout),&preferred)
- .ok_or_else(||"Sem IPv4 de rede privada. Confira a conexão, a classificação da rede doméstica no Windows e o arquivo ip.txt, se existir. Depois abra o Smoke Glass novamente.".into())
+ .ok_or_else(||"Não encontrei um IPv4 privado ativo. Conecte o PC à rede local e confira o endereço em ip.txt, se existir. Depois abra o Smoke Glass novamente.".into())
 }
 fn start() -> AppResult<()> {
     media::init_winrt();
