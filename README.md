@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/cover.png" width="100%" alt="Smoke Glass. Controle o PC pelo celular ou tablet. Painel com seis atalhos, volume e música." />
+  <img src="docs/images/cover.svg" width="100%" alt="SmokeGlass Liquid Glass: dock móvel com seis atalhos, volume, player compacto e touchpad remoto." />
 </p>
 
 <p align="center">
